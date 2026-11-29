@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 
 #### Added
 - `FirstRunJourneyBenchmark` measures frame timing over a new user's first session (welcome audio, onboarding tour, Import Hub, idle) with and without the Baseline Profile, locale-independent via Compose test tags, plus the Firebase Test Lab command to run it on low-tier physical devices
+- `InteractionToNextPaintBenchmark` measures how long a tap on the onboarding tour takes to reach the screen (an INP-style tap → presented-frame latency read from the Perfetto trace), with the tour's pulse animation on and off
 
 #### Changed
 - Bumped all dependencies to latest stable; compileSdk moves to android-37.1, required by Compose 1.13
