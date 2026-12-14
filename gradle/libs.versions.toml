@@ -6,7 +6,7 @@ firebaseCrashlyticsGradle = "3.0.8"
 firebasePerfPlugin        = "2.0.2"
 kotlin                    = "2.4.21"
 detekt                    = "1.23.8"
-ktlintGradle              = "14.2.0"
+ktlintGradle              = "15.0.1"
 ktlint                    = "1.6.0"
 spotless                  = "8.12.0"
 
