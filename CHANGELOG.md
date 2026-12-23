@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 - Bumped all dependencies to latest stable; compileSdk moves to android-37.1, required by Compose 1.13
 - The share-sheet entry point reads the shared audio through `IntentCompat`, dropping its own SDK branch; a share whose stream isn't a URI is now rejected with the missing-file toast instead of crashing on Android 12L and below
 - Release signing no longer falls back to the debug key: without the real keystore, signing a release fails (CI opts in with `-PallowDebugSignedRelease=true`), and `setup-worktree.sh` copies the signing files into new worktrees
+- Kotlin 2.5 reports ignored return values and the build treats warnings as errors, so results dropped on purpose are now discarded explicitly with `val _ =`; ktlint moves to 1.8.0, the first version that accepts that syntax
 - `:app` now declares `androidx.core:core-ktx` explicitly (1.19.1) instead of relying on it arriving transitively through other AndroidX libraries
 
 #### Fixed

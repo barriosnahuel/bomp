@@ -61,7 +61,7 @@ internal class AddButtonActivitySdkBoundaryTest : AbstractRobolectricTest() {
 
     @After
     fun tearDown() {
-        controller?.let { runCatching { it.pause().stop().destroy() } }
+        controller?.let { val _ = runCatching { it.pause().stop().destroy() } }
         controller = null
         AnalyticsTrackerProvider.setForTest(null)
         AddButtonFeatureProvider.setForTest(null)

@@ -143,7 +143,7 @@ internal object WaveformExtractor {
                 codec.start()
                 decodeLoop(codec, extractor, accumulator)
             } finally {
-                runCatching { codec.stop() }
+                val _ = runCatching { codec.stop() }
                 codec.release()
             }
             return accumulator.result()

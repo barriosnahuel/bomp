@@ -1,2 +1,5 @@
 [*.kt]
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Promoted from experimental to standard in ktlint 1.8.0; off to keep the 1.6.0 rule set (enabling them reformats ~20 files).
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_when-entry-bracing = disabled

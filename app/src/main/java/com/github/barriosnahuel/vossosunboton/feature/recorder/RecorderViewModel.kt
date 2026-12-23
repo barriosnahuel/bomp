@@ -228,7 +228,9 @@ class RecorderViewModel(
         // Stop (if recording) THEN delete, in one ordered coroutine, so engine.stop() finalizing the
         // output file can't race the delete and leave an orphan (or throw on a vanished path).
         viewModelScope.launch(ioDispatcher) {
-            if (wasRecording) runCatching { engine.stop() }
+            if (wasRecording) {
+                val _ = runCatching { engine.stop() }
+            }
             file?.delete()
         }
     }

@@ -128,10 +128,11 @@ private class MediaRecorderEngine(
     override fun release() {
         recording = false
         recorder?.let { mediaRecorder ->
-            runCatching {
-                mediaRecorder.reset()
-                mediaRecorder.release()
-            }
+            val _ =
+                runCatching {
+                    mediaRecorder.reset()
+                    mediaRecorder.release()
+                }
         }
         recorder = null
         abandonFocus()

@@ -158,7 +158,7 @@ internal object AudioTrimmer {
             // cancel() must run on the thread the Transformer was built on; invokeOnCancellation fires
             // on whichever thread cancelled the scope, so hop back to the main looper explicitly.
             continuation.invokeOnCancellation {
-                Handler(Looper.getMainLooper()).post { runCatching { transformer.cancel() } }
+                Handler(Looper.getMainLooper()).post { val _ = runCatching { transformer.cancel() } }
             }
             runCatching { transformer.start(edited, output.absolutePath) }
                 .onFailure { if (continuation.isActive) continuation.resume("start_${it.javaClass.simpleName}") }
