@@ -67,7 +67,7 @@ class BiometricGate(
                 // (BiometricPrompt builds its own "Use PIN" affordance). The string is still captured for
                 // tests that assert call-site copy intent.
                 .also { ignored ->
-                    negativeButtonText.length // keep ref reachable for future hardware-only path
+                    val _ = negativeButtonText.length // keep ref reachable for future hardware-only path
                 }.build()
         val callback =
             object : BiometricPrompt.AuthenticationCallback() {

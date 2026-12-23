@@ -267,8 +267,8 @@ internal class ListenSessionEngine(
         // clearMediaItems drops the notification content and turns a later stray media-key press
         // into a no-op — a dead session must not be resurrectable from the system surface.
         player?.let {
-            runCatching { it.stop() }
-            runCatching { it.clearMediaItems() }
+            val _ = runCatching { it.stop() }
+            val _ = runCatching { it.clearMediaItems() }
         }
         target = null
         appContext?.let { bridge.onSessionEnded(it) }
@@ -289,7 +289,7 @@ internal class ListenSessionEngine(
         val p = player
         if (p != null) {
             selfCommandPending = true
-            runCatching { p.pause() }
+            val _ = runCatching { p.pause() }
             startPending = false
             publishPaused(t, p)
             selfCommandPending = false
@@ -317,7 +317,7 @@ internal class ListenSessionEngine(
     fun seekTo(positionMs: Int): Boolean {
         if (target == null) return false
         selfSeekPending = true
-        player?.let { runCatching { it.seekTo(positionMs.toLong()) } }
+        player?.let { val _ = runCatching { it.seekTo(positionMs.toLong()) } }
         playbackState.update { it?.copy(positionMs = positionMs) }
         return true
     }
@@ -411,7 +411,7 @@ internal class ListenSessionEngine(
         val t = target ?: return
         handler.removeCallbacks(progressRunnable)
         publishedPlaying = false
-        player?.let { runCatching { it.clearMediaItems() } }
+        player?.let { val _ = runCatching { it.clearMediaItems() } }
         target = null
         appContext?.let { bridge.onSessionEnded(it) }
         when (t) {

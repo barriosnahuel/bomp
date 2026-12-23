@@ -188,7 +188,7 @@ class FrozenFrameGateTest {
     @Test
     fun `frames with no screen attribution share one window`() {
         val unattributed = { start: Long, durMs: Long -> gate.onFrame(start, durMs, emptyList()) }
-        unattributed(0, 16) // anchors the unattributed window
+        val _ = unattributed(0, 16) // anchors the unattributed window
         assertThat(unattributed(afterWindow, 900)).isFalse() // 1st
         assertThat(unattributed(afterWindow + 100, 900)).isTrue() // 2nd within sustained
     }

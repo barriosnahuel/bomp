@@ -160,7 +160,7 @@ internal class PlayerControllerImpl(
         val seekPos = savedSoundPositions[sound.id]
         if (seekPos != null) {
             // seekTo is valid in PREPARED state; the next start() picks up from the seek position.
-            runCatching { mediaPlayer.seekTo(seekPos) }
+            val _ = runCatching { mediaPlayer.seekTo(seekPos) }
         }
         val started = runCatching { mediaPlayer.start() }
         started
@@ -229,7 +229,9 @@ internal class PlayerControllerImpl(
             _playbackState.value = null
         }
         // seekTo is valid in PREPARED state; the next start() picks up from there (the scrubbed offset).
-        if (startPositionMs > 0) runCatching { mediaPlayer.seekTo(startPositionMs) }
+        if (startPositionMs > 0) {
+            val _ = runCatching { mediaPlayer.seekTo(startPositionMs) }
+        }
         val started = runCatching { mediaPlayer.start() }
         started
             .onSuccess {

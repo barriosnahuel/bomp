@@ -503,16 +503,17 @@ class SoundsViewModel(
                     val activeMine = _activeMySoundsFilter.value
                     if (activeMine != null && list.none { it.id == activeMine }) {
                         _activeMySoundsFilter.value = null
-                        runCatching { mySoundsFilterStore.set(MySoundsFilterStore.ALL_SENTINEL) }
+                        val _ = runCatching { mySoundsFilterStore.set(MySoundsFilterStore.ALL_SENTINEL) }
                     }
                     val activeVault = _activeVaultFilter.value
                     if (activeVault != null && list.none { it.id == activeVault }) {
                         _activeVaultFilter.value = null
-                        runCatching {
-                            vaultFilterStore.set(
-                                com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore.ALL_SENTINEL,
-                            )
-                        }
+                        val _ =
+                            runCatching {
+                                vaultFilterStore.set(
+                                    com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore.ALL_SENTINEL,
+                                )
+                            }
                     }
                     recomputeVaultAudios()
                     syncCollectionsUserProperties(list)

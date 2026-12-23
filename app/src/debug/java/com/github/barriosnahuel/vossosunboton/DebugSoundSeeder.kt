@@ -162,10 +162,10 @@ internal object DebugSoundSeeder {
                 .map { it.name }
                 .toSet()
         public.filterNot { it in existingNames }.forEach {
-            runCatching { repo.create(it, CollectionProfile.GENERIC_PUBLIC) }
+            val _ = runCatching { repo.create(it, CollectionProfile.GENERIC_PUBLIC) }
         }
         private.filterNot { it in existingNames }.forEach {
-            runCatching { repo.create(it, CollectionProfile.VAULT) }
+            val _ = runCatching { repo.create(it, CollectionProfile.VAULT) }
         }
         return repo.collections.first().associateBy { it.name }
     }
