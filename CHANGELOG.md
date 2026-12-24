@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 - Kotlin 2.5 reports ignored return values and the build treats warnings as errors, so results dropped on purpose are now discarded explicitly with `val _ =`
 - ktlint moves to 2.0.0, its first stable release outside Pinterest (`io.github.ktlint.core`), without reformatting any file; its two newly standard `when` rules stay off
 - The build now also fails on comparisons Kotlin can prove are always false (`-Xstrict-equality-for-structural-classes`, still pre-stable in 2.5); no existing code tripped it
+- PRs land by rebase or merge commit, never squash, so each commit keeps its reason on `develop` (ADR 0031); Claude Code sessions can push a rebased work branch without stopping for approval
 - `:app` now declares `androidx.core:core-ktx` explicitly (1.19.1) instead of relying on it arriving transitively through other AndroidX libraries
 
 #### Fixed
