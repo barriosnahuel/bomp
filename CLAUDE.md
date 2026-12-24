@@ -81,7 +81,7 @@ For synchronous reads on top of DataStore (e.g. analytics before nav to a choose
 
 Two write-time invariants below; the full procedure (Firebase projects, signing files, bundled audio, fresh-clone swap, safe dummy-edit sequence) is in CONTRIBUTING.md § *Firebase config file* / § *Creating a new worktree*.
 
-- Worktrees live as **siblings of the primary worktree** (`../push-me-<topic>`), never nested under `.claude/` — a nested worktree gets indexed by the IDE as a separate project, cluttering navigation. The committed `WorktreeCreate` hook (`.claude/hooks/create-sibling-worktree.sh`) applies this layout to harness/subagent worktrees automatically. Full lifecycle (layout + merged-worktree cleanup) in [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md).
+- Worktrees live as **siblings of the primary worktree** (`../push-me-<topic>`), never nested under `.claude/` (the IDE would index it as a project). The committed `WorktreeCreate` hook (`.claude/hooks/create-sibling-worktree.sh`) applies this layout to harness/subagent worktrees. Full lifecycle (layout + merged-worktree cleanup) in [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md).
 - Real `google-services.json` lives only in the working tree via `git update-index --skip-worktree` (the committed copies are scrubbed dummies so CI compiles) — **never** unmark + `git add` without first stashing the real file, or you leak real keys.
 - The `post-merge` hook that auto-cleans merged worktrees is installed by **copy** into `.git/hooks/` (via `scripts/install-hooks.sh`, re-armed by the committed `SessionStart` hook) — **never** rewire it through `git config core.hooksPath` (it breaks the remote env's commit-signing; see [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md)).
 
@@ -161,13 +161,13 @@ Instrumented tests live under `app/src/androidTest/`; CircleCI intentionally doe
 
 ## Pre-PR and pre-push checklists
 
-Full checklists: CONTRIBUTING.md § *Testing → Pre-PR checklist* / *Pre-push checklist*. Key write-time invariants here:
+Full checklists: CONTRIBUTING.md § *Testing → Pre-PR checklist* / *Pre-push checklist*. Key invariants:
 
 - Smoke tests required: new `Activity` (§ *Activity smoke tests*); new full-screen Composable with business logic (`createComposeRule()`); Composables with durable state need at least one `scenario.recreate()` test (§ *Stateful Composables*).
-- Run `./gradlew check -x test && ./gradlew test` before pushing — same failures CI reports. Detekt max line length: **150**.
-- **`.githooks/pre-push` runs the cheap CI guards locally** (grep guards + `ktlintCheck detekt spotlessCheck`) so format/guard failures block the push instead of round-tripping CircleCI. Heavy unit-test + Android-lint opt-in via `PREPUSH_FULL=1`; escape hatch `git push --no-verify`; auto-fix `ktlintFormat` / `spotlessApply`.
+- Run `./gradlew check -x test && ./gradlew test` before pushing. Detekt max line length: **150**.
+- **`.githooks/pre-push` runs the cheap CI guards** (grep guards + `ktlintCheck detekt spotlessCheck`). `PREPUSH_FULL=1` adds unit tests + Android Lint; escape hatch `git push --no-verify`; auto-fix `ktlintFormat` / `spotlessApply`.
 - **Functional changes also require the local UI test suite** (§ *Local UI test suite*). Touching Composables, ViewModels, intents, navigation, deep links, or persistence → run `./scripts/run-instrumented-tests.sh` (cold-boots the emulator; never run the Gradle task against a warm AVD). CircleCI does not execute it. Cosmetic-only changes (CHANGELOG, copy, README, comments) are exempt.
-- **Changing the app startup path** (Application/Activity `onCreate`, first-frame Composables, startup-time deps): regenerate the committed Baseline Profile — procedure + when in CONTRIBUTING.md § *Baseline Profile*. Stale = slower first launches, never broken.
+- **Changing the app startup path** (Application/Activity `onCreate`, first-frame Composables, startup-time deps): regenerate the committed Baseline Profile — procedure + when in CONTRIBUTING.md § *Baseline Profile*.
 
 ## Analytics events
 
