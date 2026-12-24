@@ -1,4 +1,20 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(git push --force-with-lease* origin */*)",
+      "Bash(git push --force-with-lease* origin *-*)"
+    ],
+    "deny": [
+      "Bash(git push --force* develop)",
+      "Bash(git push --force* develop *)",
+      "Bash(git push --force*:develop*)",
+      "Bash(git push --force*heads/develop*)",
+      "Bash(git push --force*release/*)",
+      "Bash(git push --force* HEAD*)",
+      "Bash(git push --force* --all*)",
+      "Bash(git push --force* --mirror*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
