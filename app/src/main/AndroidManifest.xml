@@ -70,12 +70,15 @@
                 android:resource="@xml/app_file_provider_paths" />
         </provider>
 
+        <!-- adjustResize: before Android 11 the keyboard height only reaches Compose's `ime` insets with it.
+             https://developer.android.com/develop/ui/compose/system/setup-e2e -->
         <activity
             android:name=".ui.home.LandingActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/app_Theme_Starting">
+            android:theme="@style/app_Theme_Starting"
+            android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
