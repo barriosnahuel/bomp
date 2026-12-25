@@ -182,7 +182,6 @@ internal fun requestUnlock(
     gate.requestUnlock(
         title = context.getString(R.string.app_vault_screen_title),
         subtitle = context.getString(R.string.app_vault_biometric_prompt_subtitle),
-        negativeButtonText = context.getString(R.string.app_vault_biometric_negative),
     ) { result ->
         when (result) {
             BiometricGateResult.Granted -> {

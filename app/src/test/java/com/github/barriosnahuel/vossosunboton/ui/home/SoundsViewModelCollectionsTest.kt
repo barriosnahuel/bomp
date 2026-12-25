@@ -8,8 +8,10 @@ package com.github.barriosnahuel.vossosunboton.ui.home
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.AbstractRobolectricTest
+import com.github.barriosnahuel.vossosunboton.commons.android.error.Tracker
 import com.github.barriosnahuel.vossosunboton.feature.collections.MySoundsFilterStore
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerControllerFactory
+import com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore
 import com.github.barriosnahuel.vossosunboton.feature.welcome.WelcomeStickerStore
 import com.github.barriosnahuel.vossosunboton.model.CollectionAccess
 import com.github.barriosnahuel.vossosunboton.model.CollectionProfile
@@ -17,16 +19,21 @@ import com.github.barriosnahuel.vossosunboton.model.data.manager.CollectionsRepo
 import com.github.barriosnahuel.vossosunboton.model.data.manager.SoundsRepository
 import com.github.barriosnahuel.vossosunboton.testSound
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 internal class SoundsViewModelCollectionsTest : AbstractRobolectricTest() {
     private val createdViewModels = mutableListOf<SoundsViewModel>()
@@ -405,6 +412,50 @@ internal class SoundsViewModelCollectionsTest : AbstractRobolectricTest() {
         runBlocking { vm.activeVaultFilter.first { it == null } }
 
         assertThat(vm.activeVaultFilter.value).isNull()
+    }
+
+    @Test
+    fun `a My Sounds filter reset that can't be saved after its collection is deleted is reported`() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val filtered =
+            runBlocking {
+                val collections = CollectionsRepository(context)
+                collections.collections.first() // seed Baúl
+                collections.create("Work", CollectionProfile.GENERIC_PUBLIC)
+            }
+        val store = mockk<MySoundsFilterStore>(relaxed = true)
+        coEvery { store.get() } returns MySoundsFilterStore.ALL_SENTINEL
+        coEvery { store.set(MySoundsFilterStore.ALL_SENTINEL) } throws IOException("simulated")
+        val vm = buildLoadedSoundsViewModel(trackIn = createdViewModels, mySoundsFilterStore = store)
+        runBlocking { withTimeout(INITIAL_LOAD_TIMEOUT_MS) { vm.collections.first { list -> list.any { it.id == filtered.id } } } }
+        vm.selectMySoundsFilter(filtered.id)
+
+        runBlocking { CollectionsRepository(context).delete(filtered.id) }
+        runBlocking { withTimeout(INITIAL_LOAD_TIMEOUT_MS) { vm.activeMySoundsFilter.first { it == null } } }
+
+        verify(timeout = 5_000) { Tracker.track(match { it.message == "My Sounds filter persist failed" }) }
+    }
+
+    @Test
+    fun `a Vault filter reset that can't be saved after its collection is deleted is reported`() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val filtered =
+            runBlocking {
+                val collections = CollectionsRepository(context)
+                collections.collections.first() // seed Baúl
+                collections.create("Work", CollectionProfile.VAULT)
+            }
+        val store = mockk<VaultFilterStore>(relaxed = true)
+        coEvery { store.get() } returns VaultFilterStore.ALL_SENTINEL
+        coEvery { store.set(VaultFilterStore.ALL_SENTINEL) } throws IOException("simulated")
+        val vm = buildLoadedSoundsViewModel(trackIn = createdViewModels, vaultFilterStore = store)
+        runBlocking { withTimeout(INITIAL_LOAD_TIMEOUT_MS) { vm.collections.first { list -> list.any { it.id == filtered.id } } } }
+        vm.selectVaultFilter(filtered.id)
+
+        runBlocking { CollectionsRepository(context).delete(filtered.id) }
+        runBlocking { withTimeout(INITIAL_LOAD_TIMEOUT_MS) { vm.activeVaultFilter.first { it == null } } }
+
+        verify(timeout = 5_000) { Tracker.track(match { it.message == "Vault filter persist failed" }) }
     }
 
     @Test

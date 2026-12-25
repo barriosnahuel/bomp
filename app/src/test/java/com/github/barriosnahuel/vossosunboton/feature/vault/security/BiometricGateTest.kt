@@ -87,7 +87,6 @@ internal class BiometricGateTest : AbstractRobolectricTest() {
         gate.requestUnlock(
             title = "t",
             subtitle = "s",
-            negativeButtonText = "n",
         ) { result -> capturedResult = result }
         assertThat(capturedResult).isInstanceOf(BiometricGateResult.Denied::class.java)
     }

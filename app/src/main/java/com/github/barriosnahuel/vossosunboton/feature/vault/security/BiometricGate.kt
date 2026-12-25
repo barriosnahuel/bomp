@@ -54,7 +54,6 @@ class BiometricGate(
     fun requestUnlock(
         title: String,
         subtitle: String,
-        negativeButtonText: String,
         onResult: (BiometricGateResult) -> Unit,
     ) {
         val info =
@@ -63,12 +62,9 @@ class BiometricGate(
                 .setTitle(title)
                 .setSubtitle(subtitle)
                 .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
-                // setNegativeButtonText is forbidden when DEVICE_CREDENTIAL is among the authenticators
-                // (BiometricPrompt builds its own "Use PIN" affordance). The string is still captured for
-                // tests that assert call-site copy intent.
-                .also { ignored ->
-                    val _ = negativeButtonText.length // keep ref reachable for future hardware-only path
-                }.build()
+                // No setNegativeButtonText: it is forbidden when DEVICE_CREDENTIAL is among the
+                // authenticators (BiometricPrompt builds its own "Use PIN" affordance).
+                .build()
         val callback =
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {

@@ -206,7 +206,6 @@ fun AddButtonScreen(
     val privateUnlockTitle =
         stringResource(R.string.app_vault_biometric_prompt_title, stringResource(R.string.app_addbutton_collections_section_title))
     val privateUnlockSubtitle = stringResource(R.string.app_vault_biometric_prompt_subtitle)
-    val privateUnlockNegative = stringResource(R.string.app_vault_biometric_negative)
 
     fun save() {
         if (name.text.isBlank()) {
@@ -416,7 +415,6 @@ fun AddButtonScreen(
                             gate.requestUnlock(
                                 title = privateUnlockTitle,
                                 subtitle = privateUnlockSubtitle,
-                                negativeButtonText = privateUnlockNegative,
                             ) { result ->
                                 when (result) {
                                     BiometricGateResult.Granted -> {

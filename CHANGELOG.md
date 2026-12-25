@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 
 ### Fixed
 - The welcome audio could occasionally vanish from My Bomps, next to your own audios, until the list refreshed
+- If the phone fails to pause an audio or to jump to another point in it, the player no longer shows it as paused or moved while it keeps playing
 
 ### For nerds 🤓
 
@@ -26,6 +27,8 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 
 #### Fixed
 - Debug builds no longer crash on launch on Android 9–11 (API 28–30): the StrictMode audit now ignores JankStats' one-time reflective read of a hidden `Choreographer` field, while still flagging violations from our own frame listeners
+- Failures that used to be swallowed now reach Crashlytics as non-fatals: stopping, pausing, seeking or clearing a listen session, restoring a position before playback, freeing the microphone, stopping a discarded recording, opening the app settings, cancelling a trim, and resetting a filter whose collection was deleted
+- A recorder that fails to reset no longer skips the release that frees the microphone
 
 ## \[v2026.11.1] - 2026-11-22
 

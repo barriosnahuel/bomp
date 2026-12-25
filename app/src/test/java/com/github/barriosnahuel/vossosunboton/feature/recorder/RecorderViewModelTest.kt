@@ -10,7 +10,9 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.AbstractRobolectricTest
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.FakeAnalyticsTracker
+import com.github.barriosnahuel.vossosunboton.commons.android.error.Tracker
 import com.google.common.truth.Truth.assertThat
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -355,6 +357,21 @@ internal class RecorderViewModelTest : AbstractRobolectricTest() {
         }
 
     @Test
+    fun `discarding a recording the engine can't stop still deletes the clip and reports it`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onRecordTapped()
+            advanceTimeBy(1_200)
+            engine.failOnStop = true
+
+            vm.onDiscard()
+            advanceUntilIdle()
+
+            assertThat(File(application.cacheDir, "recordings").listFiles().orEmpty()).isEmpty()
+            verify { Tracker.track(match { it.message == "Recorder could not stop a discarded recording" }) }
+        }
+
+    @Test
     fun `discarding while still recording does not emit recording_discarded`() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -468,6 +485,7 @@ private class FakeRecorderEngine : RecorderEngine {
     var stopCount = 0
     var releaseCount = 0
     var failOnStart = false
+    var failOnStop = false
     var produced = true
     var nextAmplitude = 0.5f
 
@@ -480,6 +498,7 @@ private class FakeRecorderEngine : RecorderEngine {
 
     override fun stop(): Boolean {
         stopCount++
+        if (failOnStop) error("stop failed")
         return produced
     }
 

@@ -229,7 +229,11 @@ class RecorderViewModel(
         // output file can't race the delete and leave an orphan (or throw on a vanished path).
         viewModelScope.launch(ioDispatcher) {
             if (wasRecording) {
-                val _ = runCatching { engine.stop() }
+                runCatching { engine.stop() }
+                    .onFailure {
+                        Tracker.log("recorder.stop_failed=${it.javaClass.simpleName}")
+                        Tracker.track(RuntimeException("Recorder could not stop a discarded recording", it))
+                    }
             }
             file?.delete()
         }

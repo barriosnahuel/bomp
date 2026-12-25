@@ -7,6 +7,8 @@ package com.github.barriosnahuel.vossosunboton.feature.recorder
 
 import android.Manifest
 import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -22,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.AbstractRobolectricTest
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.AnalyticsTrackerProvider
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.FakeAnalyticsTracker
+import com.github.barriosnahuel.vossosunboton.commons.android.error.Tracker
 import com.github.barriosnahuel.vossosunboton.declareAudioFileBrowser
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlaybackState
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerController
@@ -188,6 +191,17 @@ internal class RecorderHostTest : AbstractRobolectricTest() {
 
         composeTestRule.onNodeWithText(NO_MIC_MESSAGE).assertIsDisplayed()
         composeTestRule.onAllNodesWithContentDescription(START_RECORDING).assertCountEquals(0)
+    }
+
+    @Test
+    fun `an app settings screen that can't be opened is reported instead of crashing`() {
+        val context = mockk<Context>(relaxed = true)
+        every { context.packageName } returns "com.example"
+        every { context.startActivity(any()) } throws ActivityNotFoundException("simulated")
+
+        openAppSettings(context)
+
+        verify { Tracker.track(match { it.message == "Could not open the app settings screen" }) }
     }
 
     private fun givenNoMicrophone() {

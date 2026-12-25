@@ -162,10 +162,12 @@ internal object DebugSoundSeeder {
                 .map { it.name }
                 .toSet()
         public.filterNot { it in existingNames }.forEach {
-            val _ = runCatching { repo.create(it, CollectionProfile.GENERIC_PUBLIC) }
+            runCatching { repo.create(it, CollectionProfile.GENERIC_PUBLIC) }
+                .onFailure { e -> Timber.w(e, "Debug seed could not create a collection") }
         }
         private.filterNot { it in existingNames }.forEach {
-            val _ = runCatching { repo.create(it, CollectionProfile.VAULT) }
+            runCatching { repo.create(it, CollectionProfile.VAULT) }
+                .onFailure { e -> Timber.w(e, "Debug seed could not create a collection") }
         }
         return repo.collections.first().associateBy { it.name }
     }
