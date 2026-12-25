@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 - `:app` now declares `androidx.core:core-ktx` explicitly (1.19.1) instead of relying on it arriving transitively through other AndroidX libraries
 
 #### Fixed
+- Debug builds open and play audio on Android 9 (API 28) again: the StrictMode audit now ignores the hidden platform members that DataStore, `androidx.core` and `androidx.tracing` look up by reflection
 - Debug builds no longer crash on launch on Android 9–11 (API 28–30): the StrictMode audit now ignores JankStats' one-time reflective read of a hidden `Choreographer` field, while still flagging violations from our own frame listeners
 - Failures that used to be swallowed now reach Crashlytics as non-fatals: stopping, pausing, seeking or clearing a listen session, restoring a position before playback, freeing the microphone, stopping a discarded recording, opening the app settings, cancelling a trim, and resetting a filter whose collection was deleted
 - A recorder that fails to reset no longer skips the release that frees the microphone

@@ -211,6 +211,34 @@ private val KNOWN_THIRD_PARTY_VIOLATIONS =
             library = "JankStats (hidden Choreographer field, API 28-30)",
             methodNameContains = "<clinit>",
         ),
+        // DataStore's bundled protobuf reflects the hidden Ljava/nio/Buffer;->address:J in UnsafeUtil's static init,
+        // the first time a preferences file is read or written. Android 9 allows the read but reports it.
+        KnownThirdPartyViolation(
+            classNamePrefix = "androidx.datastore.preferences.protobuf.UnsafeUtil",
+            library = "DataStore (protobuf, hidden Buffer.address field)",
+            methodNameContains = "<clinit>",
+        ),
+        // androidx.core looks up the hidden android.os.Trace async methods in TraceCompat's static init; EmojiCompat's
+        // initializer triggers it on launch. Seen on Android 9.
+        KnownThirdPartyViolation(
+            classNamePrefix = "androidx.core.os.TraceCompat",
+            library = "androidx.core TraceCompat (hidden Trace methods)",
+            methodNameContains = "<clinit>",
+        ),
+        // androidx.tracing looks up the same hidden Trace methods below API 29, on the first async section: our
+        // tap-to-sound span. The call-site uses the library's public API, so there is nothing to fix on our side.
+        KnownThirdPartyViolation(
+            classNamePrefix = "androidx.tracing.Trace",
+            library = "androidx.tracing (hidden Trace methods, API < 29)",
+            methodNameContains = "AsyncSectionFallback",
+        ),
+        // androidx.core looks up hidden FontFamily / Typeface methods while creating its font loader; the API 28
+        // loader extends this class. Anchored on the constructor so font file reads are still reported.
+        KnownThirdPartyViolation(
+            classNamePrefix = "androidx.core.graphics.TypefaceCompatApi26Impl",
+            library = "androidx.core TypefaceCompat (hidden FontFamily methods)",
+            methodNameContains = "<init>",
+        ),
         // Firebase Crashlytics' settings fetch (HttpGetRequest → HttpEngine.unzip → GzipSource → Inflater)
         // leaks the underlying Inflater because the platform OkHttp shim (`com.android.okhttp.*`) does not
         // close it deterministically. The leaked Inflater is detected later by CloseGuard during finalization,
