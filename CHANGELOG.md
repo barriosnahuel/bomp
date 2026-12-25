@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 
 ### Fixed
 - The welcome audio could occasionally vanish from My Bomps, next to your own audios, until the list refreshed
+- The "Search your Vault too" button no longer hides behind the navigation bar, nor behind the keyboard on Android 10 and below, and it no longer covers the last search result
+- On Android 10 and below the keyboard no longer covers the save button when you name or rename a Bomp inside the app
 - On Android 9 and 10 the Vault now asks for your fingerprint or screen lock; it used to open without asking, and to say the phone had no screen lock even when it did
 - If the phone fails to pause an audio or to jump to another point in it, the player no longer shows it as paused or moved while it keeps playing
 

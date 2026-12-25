@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -134,7 +135,7 @@ fun SearchOverlay(
                         ),
                 )
 
-                Box(
+                Column(
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -144,7 +145,7 @@ fun SearchOverlay(
                         targetState = displayState,
                         transitionSpec = { fadeIn() togetherWith fadeOut() },
                         label = "search_state",
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                     ) { state ->
                         when (state) {
                             is SearchDisplayState.Initial ->
@@ -185,10 +186,7 @@ fun SearchOverlay(
                         }
                     }
                     if (showVaultUnlockCta) {
-                        VaultUnlockCta(
-                            onUnlock = onUnlockVault,
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                        )
+                        VaultUnlockCta(onUnlock = onUnlockVault)
                     }
                 }
             }
@@ -207,25 +205,25 @@ fun SearchOverlay(
  * never acts as an oracle for "is there a match in the Vault for X?".
  */
 @Composable
-private fun VaultUnlockCta(
-    onUnlock: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun VaultUnlockCta(onUnlock: () -> Unit) {
     // Bottom action bar: a `surface`-colored Surface + top divider frames the area as a distinct
-    // "zone of action" over the (possibly scrolling) results, so the affordance comes from the
+    // "zone of action" below the (possibly scrolling) results, so the affordance comes from the
     // container, not the button. The button itself is the same TextButton-with-icon typology as
     // ManageCollectionsScreen's "+ New collection" (color `primary` = AcidDark/Acid400, AA in both
     // modes). Avoids opening an "outlined" or "tonal" button tier — see ADR 0010.
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Only the button is inset: the Surface and its divider reach the screen edges behind the navigation
+            // bar. With the keyboard open the overlay's `ime` padding already consumed this inset.
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(horizontal = Spacing.LG, vertical = Spacing.SM),
                 contentAlignment = Alignment.Center,
             ) {
