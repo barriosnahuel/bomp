@@ -40,6 +40,9 @@ subprojects {
     tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask).configureEach {
         compilerOptions {
             allWarningsAsErrors.set(true)
+            // Pre-stable in Kotlin 2.5: reports ==/!= between structural types (data, enum, value
+            // classes) whose result is already decided by the types. Drop the flag once it is default.
+            freeCompilerArgs.add('-Xstrict-equality-for-structural-classes')
         }
     }
 }
