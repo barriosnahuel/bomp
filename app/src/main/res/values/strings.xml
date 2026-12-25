@@ -135,7 +135,6 @@
     <!-- Biometric prompt copy (Vault unlock) -->
     <string name="app_vault_biometric_prompt_title">Open %1$s</string>
     <string name="app_vault_biometric_prompt_subtitle">Use your fingerprint or screen lock to listen.</string>
-    <string name="app_vault_biometric_negative">Cancel</string>
 
     <!-- Immersive listen mode (Vault audio player) -->
     <string name="app_vault_immersive_mode_label">Listen mode</string>

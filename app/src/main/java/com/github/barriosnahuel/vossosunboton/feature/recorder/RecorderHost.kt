@@ -300,8 +300,12 @@ private fun launchImport(
 private fun hasMicPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-private fun openAppSettings(context: Context) {
+internal fun openAppSettings(context: Context) {
     val intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-    val _ = runCatching { context.startActivity(intent) }
+    runCatching { context.startActivity(intent) }
+        .onFailure { e ->
+            Tracker.log("recorder.settings_failed=${e.javaClass.simpleName}")
+            Tracker.track(RuntimeException("Could not open the app settings screen", e))
+        }
 }

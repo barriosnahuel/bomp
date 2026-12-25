@@ -503,17 +503,14 @@ class SoundsViewModel(
                     val activeMine = _activeMySoundsFilter.value
                     if (activeMine != null && list.none { it.id == activeMine }) {
                         _activeMySoundsFilter.value = null
-                        val _ = runCatching { mySoundsFilterStore.set(MySoundsFilterStore.ALL_SENTINEL) }
+                        persistMySoundsFilter(MySoundsFilterStore.ALL_SENTINEL)
                     }
                     val activeVault = _activeVaultFilter.value
                     if (activeVault != null && list.none { it.id == activeVault }) {
                         _activeVaultFilter.value = null
-                        val _ =
-                            runCatching {
-                                vaultFilterStore.set(
-                                    com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore.ALL_SENTINEL,
-                                )
-                            }
+                        persistVaultFilter(
+                            com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore.ALL_SENTINEL,
+                        )
                     }
                     recomputeVaultAudios()
                     syncCollectionsUserProperties(list)
@@ -839,13 +836,7 @@ class SoundsViewModel(
         recomputeVaultAudios()
         val storeValue =
             collectionId ?: com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore.ALL_SENTINEL
-        viewModelScope.launch(ioDispatcher) {
-            runCatching { vaultFilterStore.set(storeValue) }
-                .onFailure {
-                    Tracker.log("vault.filter_persist_failed=${it.javaClass.simpleName}")
-                    Tracker.track(RuntimeException("Vault filter persist failed", it))
-                }
-        }
+        viewModelScope.launch(ioDispatcher) { persistVaultFilter(storeValue) }
         if (collectionId != null) {
             tracker.log(AnalyticsEvent.CollectionFilterApply(matches = _vaultAudios.value.size, scope = AnalyticsScope.PRIVATE))
         }
@@ -861,17 +852,31 @@ class SoundsViewModel(
         _activeMySoundsFilter.value = collectionId
         val storeValue = collectionId ?: MySoundsFilterStore.ALL_SENTINEL
         viewModelScope.launch(ioDispatcher) {
-            runCatching { mySoundsFilterStore.set(storeValue) }
-                .onFailure {
-                    Tracker.log("collections.filter_persist_failed=${it.javaClass.simpleName}")
-                    Tracker.track(RuntimeException("My Sounds filter persist failed", it))
-                }
+            persistMySoundsFilter(storeValue)
             loadSounds()
         }
         if (collectionId != null) {
             val matches = audiosIn(collectionId).size
             tracker.log(AnalyticsEvent.CollectionFilterApply(matches = matches, scope = AnalyticsScope.PUBLIC))
         }
+    }
+
+    private suspend fun persistMySoundsFilter(filterId: String) {
+        runCatching { mySoundsFilterStore.set(filterId) }
+            .onFailure {
+                if (it is CancellationException) throw it
+                Tracker.log("collections.filter_persist_failed=${it.javaClass.simpleName}")
+                Tracker.track(RuntimeException("My Sounds filter persist failed", it))
+            }
+    }
+
+    private suspend fun persistVaultFilter(filterId: String) {
+        runCatching { vaultFilterStore.set(filterId) }
+            .onFailure {
+                if (it is CancellationException) throw it
+                Tracker.log("vault.filter_persist_failed=${it.javaClass.simpleName}")
+                Tracker.track(RuntimeException("Vault filter persist failed", it))
+            }
     }
 
     private fun audiosIn(collectionId: String): List<Sound> {

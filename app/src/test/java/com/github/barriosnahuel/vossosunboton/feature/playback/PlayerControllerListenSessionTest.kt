@@ -154,6 +154,69 @@ internal class PlayerControllerListenSessionTest : AbstractRobolectricTest() {
     }
 
     @Test
+    fun `a pause the session player rejects is reported and leaves the audio shown as playing`() {
+        val player = givenAnIdleSessionPlayer()
+        val listener = mockk<PlayerControllerListener>(relaxed = true)
+        val controller = controllerForTest(player = player)
+        controller.setOnStartStopListener(listener)
+        controller.startListenSession(context, customSound())
+        every { player.pause() } throws IllegalStateException("simulated")
+
+        controller.pause()
+
+        verify(exactly = 0) { listener.onPlayerPause(any(), any(), any()) }
+        verify { Tracker.track(match { it.message == "Listen session can't pause" }) }
+    }
+
+    @Test
+    fun `a seek the session player rejects is reported and keeps the previous position`() {
+        val player = givenAnIdleSessionPlayer()
+        val controller = controllerForTest(player = player)
+        controller.startUriListenSession(context, Uri.parse("content://test/clip.mp3"), startPositionMs = 0)
+        playerListener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        every { player.seekTo(any<Long>()) } throws IllegalStateException("simulated")
+
+        controller.seekTo(7_000)
+
+        assertThat(controller.playbackState.value?.positionMs).isEqualTo(0)
+        verify { Tracker.track(match { it.message == "Listen session can't seek" }) }
+    }
+
+    @Test
+    fun `a stop the session player rejects is reported and still ends the session`() {
+        val player = givenAnIdleSessionPlayer()
+        val listener = mockk<PlayerControllerListener>(relaxed = true)
+        val controller = controllerForTest(player = player)
+        controller.setOnStartStopListener(listener)
+        val sound = customSound()
+        controller.startListenSession(context, sound)
+        every { player.stop() } throws IllegalStateException("simulated")
+
+        controller.stopPlayingSound()
+
+        verify { player.clearMediaItems() }
+        verify { listener.onPlayerStop(match { it.id == sound.id }, completed = false) }
+        verify { Tracker.track(match { it.message == "Listen session can't stop" }) }
+    }
+
+    @Test
+    fun `media that can't be cleared after completion is reported and the completion still reaches the UI`() {
+        val player = givenAnIdleSessionPlayer()
+        val listener = mockk<PlayerControllerListener>(relaxed = true)
+        val controller = controllerForTest(player = player)
+        controller.setOnStartStopListener(listener)
+        val sound = customSound()
+        controller.startListenSession(context, sound)
+        playerListener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        every { player.clearMediaItems() } throws IllegalStateException("simulated")
+
+        playerListener.captured.onPlaybackStateChanged(Player.STATE_ENDED)
+
+        verify { listener.onPlayerStop(match { it.id == sound.id }, completed = true) }
+        verify { Tracker.track(match { it.message == "Listen session can't clear its media" }) }
+    }
+
+    @Test
     fun `startPlayingSound of the paused session target resumes the session in place`() {
         val mp = givenAnIdleMediaPlayer()
         val player = givenAnIdleSessionPlayer()

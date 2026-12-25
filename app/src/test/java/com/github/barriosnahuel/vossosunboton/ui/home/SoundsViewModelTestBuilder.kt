@@ -7,9 +7,11 @@ package com.github.barriosnahuel.vossosunboton.ui.home
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.github.barriosnahuel.vossosunboton.feature.collections.MySoundsFilterStore
 import com.github.barriosnahuel.vossosunboton.feature.recorder.RecorderDraftStore
 import com.github.barriosnahuel.vossosunboton.feature.recorder.RecorderDraftStoreProvider
 import com.github.barriosnahuel.vossosunboton.feature.share.ShareFeature
+import com.github.barriosnahuel.vossosunboton.feature.vault.VaultFilterStore
 import com.github.barriosnahuel.vossosunboton.feature.welcome.WelcomeStickerStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,6 +49,8 @@ internal fun buildLoadedSoundsViewModel(
     welcomeStore: WelcomeStickerStore = WelcomeStickerStore(application),
     shareFeature: ShareFeature = ShareFeature.instance,
     draftStore: RecorderDraftStore = RecorderDraftStoreProvider.get(application),
+    mySoundsFilterStore: MySoundsFilterStore = MySoundsFilterStore(application),
+    vaultFilterStore: VaultFilterStore = VaultFilterStore(application),
 ): SoundsViewModel {
     val vm =
         SoundsViewModel(
@@ -56,6 +60,8 @@ internal fun buildLoadedSoundsViewModel(
             welcomeStore = welcomeStore,
             shareFeature = shareFeature,
             draftStore = draftStore,
+            mySoundsFilterStore = mySoundsFilterStore,
+            vaultFilterStore = vaultFilterStore,
         )
     trackIn?.add(vm)
     awaitInitialLoad(vm.isInitialLoadComplete)

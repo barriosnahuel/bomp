@@ -158,10 +158,8 @@ internal class PlayerControllerImpl(
             listener?.onPlayerStop(sound, completed = true)
         }
         val seekPos = savedSoundPositions[sound.id]
-        if (seekPos != null) {
-            // seekTo is valid in PREPARED state; the next start() picks up from the seek position.
-            val _ = runCatching { mediaPlayer.seekTo(seekPos) }
-        }
+        // A rejected seek starts from the beginning; the position published below is read from the player.
+        if (seekPos != null) seekBeforeStart(seekPos)
         val started = runCatching { mediaPlayer.start() }
         started
             .onSuccess {
@@ -228,16 +226,13 @@ internal class PlayerControllerImpl(
             target = null
             _playbackState.value = null
         }
-        // seekTo is valid in PREPARED state; the next start() picks up from there (the scrubbed offset).
-        if (startPositionMs > 0) {
-            val _ = runCatching { mediaPlayer.seekTo(startPositionMs) }
-        }
+        val positionMs = if (startPositionMs > 0 && seekBeforeStart(startPositionMs)) startPositionMs else 0
         val started = runCatching { mediaPlayer.start() }
         started
             .onSuccess {
                 target = PlaybackTarget.UriTarget(uri)
                 _playbackState.value =
-                    PlaybackState(uri = uri, positionMs = startPositionMs, durationMs = durationMs, isPlaying = true)
+                    PlaybackState(uri = uri, positionMs = positionMs, durationMs = durationMs, isPlaying = true)
                 handler.post(progressRunnable)
             }.onFailure { e ->
                 if (e is IllegalStateException) {
@@ -246,6 +241,17 @@ internal class PlayerControllerImpl(
                 }
             }
     }
+
+    /**
+     * Moves the prepared player so the next `start()` picks up from [positionMs]. Returns false (and
+     * tracks it) when the player rejects the seek, in which case it starts from the beginning.
+     */
+    private fun seekBeforeStart(positionMs: Int): Boolean =
+        runCatching { mediaPlayer.seekTo(positionMs) }
+            .onFailure { e ->
+                Tracker.log("playback.seek_position=$positionMs")
+                Tracker.track(RuntimeException("MediaPlayer can't seek before starting", e))
+            }.isSuccess
 
     private fun trackUriPrepareFailure(
         uri: Uri,

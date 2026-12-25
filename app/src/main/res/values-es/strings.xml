@@ -129,7 +129,6 @@
     <!-- Prompt biométrico (desbloqueo del Vault) -->
     <string name="app_vault_biometric_prompt_title">Abrir %1$s</string>
     <string name="app_vault_biometric_prompt_subtitle">Usá tu huella o el bloqueo del teléfono para escuchar.</string>
-    <string name="app_vault_biometric_negative">Cancelar</string>
 
     <!-- Modo escucha inmersivo (reproductor de audios del Baúl) -->
     <string name="app_vault_immersive_mode_label">Modo escucha</string>

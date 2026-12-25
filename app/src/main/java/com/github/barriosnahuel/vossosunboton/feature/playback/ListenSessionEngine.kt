@@ -61,6 +61,23 @@ internal class ListenSessionEngine(
         data class UriTarget(
             val uri: Uri,
         ) : SessionTarget()
+
+        /**
+         * Runs a player [command] on this target. Returns false, after tracking it, when the player
+         * rejects it. [message] must be static: it is the Crashlytics title.
+         */
+        fun runOrTrack(
+            message: String,
+            command: () -> Unit,
+        ): Boolean =
+            runCatching(command)
+                .onFailure { e ->
+                    when (this) {
+                        is SoundTarget -> Tracker.log("playback.sound=${sound.name}")
+                        is UriTarget -> Tracker.log("playback.uri=$uri")
+                    }
+                    Tracker.track(RuntimeException(message, e))
+                }.isSuccess
     }
 
     private var player: Player? = null
@@ -267,8 +284,8 @@ internal class ListenSessionEngine(
         // clearMediaItems drops the notification content and turns a later stray media-key press
         // into a no-op — a dead session must not be resurrectable from the system surface.
         player?.let {
-            val _ = runCatching { it.stop() }
-            val _ = runCatching { it.clearMediaItems() }
+            t.runOrTrack("Listen session can't stop") { it.stop() }
+            t.runOrTrack(CLEAR_FAILED) { it.clearMediaItems() }
         }
         target = null
         appContext?.let { bridge.onSessionEnded(it) }
@@ -289,9 +306,11 @@ internal class ListenSessionEngine(
         val p = player
         if (p != null) {
             selfCommandPending = true
-            val _ = runCatching { p.pause() }
-            startPending = false
-            publishPaused(t, p)
+            // On failure the audio is still sounding: keep showing it as playing so it can be paused again.
+            if (t.runOrTrack("Listen session can't pause") { p.pause() }) {
+                startPending = false
+                publishPaused(t, p)
+            }
             selfCommandPending = false
         }
         return true
@@ -315,10 +334,14 @@ internal class ListenSessionEngine(
 
     /** Moves the session head. Returns false when idle (caller falls through to MediaPlayer). */
     fun seekTo(positionMs: Int): Boolean {
-        if (target == null) return false
+        val t = target ?: return false
         selfSeekPending = true
-        player?.let { val _ = runCatching { it.seekTo(positionMs.toLong()) } }
-        playbackState.update { it?.copy(positionMs = positionMs) }
+        if (t.runOrTrack("Listen session can't seek") { player?.seekTo(positionMs.toLong()) }) {
+            playbackState.update { it?.copy(positionMs = positionMs) }
+        } else {
+            // No discontinuity is coming; left set, the next lock-screen scrub would pass as ours.
+            selfSeekPending = false
+        }
         return true
     }
 
@@ -411,7 +434,7 @@ internal class ListenSessionEngine(
         val t = target ?: return
         handler.removeCallbacks(progressRunnable)
         publishedPlaying = false
-        player?.let { val _ = runCatching { it.clearMediaItems() } }
+        player?.let { t.runOrTrack(CLEAR_FAILED) { it.clearMediaItems() } }
         target = null
         appContext?.let { bridge.onSessionEnded(it) }
         when (t) {
@@ -457,5 +480,6 @@ internal class ListenSessionEngine(
         const val SYSTEM_SEEK_WINDOW_MS = 300L
 
         private const val PROGRESS_INTERVAL_MS = 100L
+        private const val CLEAR_FAILED = "Listen session can't clear its media"
     }
 }

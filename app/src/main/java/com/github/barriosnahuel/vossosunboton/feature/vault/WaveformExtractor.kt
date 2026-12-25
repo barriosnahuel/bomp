@@ -143,6 +143,8 @@ internal object WaveformExtractor {
                 codec.start()
                 decodeLoop(codec, extractor, accumulator)
             } finally {
+                // Not reported: stop() throws on a codec that already failed, and decode() reports that
+                // failure. release() frees the codec either way.
                 val _ = runCatching { codec.stop() }
                 codec.release()
             }

@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
 import androidx.annotation.VisibleForTesting
+import com.github.barriosnahuel.vossosunboton.commons.android.error.Tracker
 import java.io.File
 
 /**
@@ -128,10 +129,16 @@ private class MediaRecorderEngine(
     override fun release() {
         recording = false
         recorder?.let { mediaRecorder ->
-            val _ =
-                runCatching {
-                    mediaRecorder.reset()
-                    mediaRecorder.release()
+            // Apart, so a failed reset() can't skip release(), the call that frees the microphone.
+            runCatching { mediaRecorder.reset() }
+                .onFailure { e ->
+                    Tracker.log("recorder.reset_failed=${e.javaClass.simpleName}")
+                    Tracker.track(RuntimeException("Recorder could not be reset", e))
+                }
+            runCatching { mediaRecorder.release() }
+                .onFailure { e ->
+                    Tracker.log("recorder.release_failed=${e.javaClass.simpleName}")
+                    Tracker.track(RuntimeException("Recorder could not release the microphone", e))
                 }
         }
         recorder = null

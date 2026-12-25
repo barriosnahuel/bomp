@@ -437,6 +437,43 @@ internal class PlayerControllerTest : AbstractRobolectricTest() {
     }
 
     @Test
+    fun `startPlayingUri whose initial seek fails starts from the beginning, publishes 0 and reports it`() {
+        val context = mockk<Context>(relaxed = true)
+        val mp = givenAnIdleMediaPlayer()
+        every { mp.duration } returns 5_000
+        every { mp.seekTo(any<Int>()) } throws IllegalStateException("simulated")
+
+        val controller = controllerForTest(mp)
+        controller.startPlayingUri(context, Uri.parse("content://test/clip.mp3"), startPositionMs = 2_000)
+
+        verify { mp.start() }
+        assertThat(controller.playbackState.value?.positionMs).isEqualTo(0)
+        verify { Tracker.track(match { it.message == "MediaPlayer can't seek before starting" }) }
+    }
+
+    @Test
+    fun `a sound whose saved position can't be restored still plays and reports it`() {
+        val context = mockk<Context>(relaxed = true)
+        val a = Sound("a", rawRes = 1)
+        val b = Sound("b", rawRes = 2)
+        val mp = givenAnIdleMediaPlayer()
+        every { mp.duration } returns 10_000
+        every { mp.currentPosition } returns 4_200
+        every { mp.seekTo(any<Int>()) } throws IllegalStateException("simulated")
+        mockkStatic(MediaPlayerHelper::class)
+        every { MediaPlayerHelper.setupSoundSource(any(), any(), any<Int>()) } returns true
+
+        val controller = controllerForTest(mp)
+        controller.startPlayingSound(context, a)
+        every { mp.isPlaying } returns true
+        controller.startPlayingSound(context, b)
+        controller.startPlayingSound(context, a)
+
+        verify(exactly = 3) { mp.start() }
+        verify { Tracker.track(match { it.message == "MediaPlayer can't seek before starting" }) }
+    }
+
+    @Test
     fun `startPlayingUri with a start position seeks there before starting and publishes it`() {
         // The recorder review resumes a scrubbed offset: a fresh start must seek before start() and
         // report the offset as the initial position (not 0) so the wave doesn't jump to the beginning.
