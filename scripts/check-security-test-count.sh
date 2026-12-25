@@ -20,7 +20,7 @@
 
 set -euo pipefail
 
-EXPECTED_COUNT=41
+EXPECTED_COUNT=44
 
 SCAN_ROOTS=(
   app/src/test

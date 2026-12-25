@@ -5,8 +5,10 @@
  */
 package com.github.barriosnahuel.vossosunboton.feature.vault.security
 
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
@@ -21,7 +23,8 @@ import java.util.concurrent.Executor
  * time the user opens a private collection, the matching Add/Edit edit session, etc. No timed
  * session cache lives in this class — adding one would silently lower the security bar.
  *
- * Allowed authenticators are `BIOMETRIC_STRONG | DEVICE_CREDENTIAL`. The DEVICE_CREDENTIAL fallback
+ * Allowed authenticators are `BIOMETRIC_STRONG | DEVICE_CREDENTIAL`, except on Android 9 and 10
+ * (see [allowedAuthenticators]). The DEVICE_CREDENTIAL fallback
  * matters because the spec's "no biometric ≠ no privacy" stance still relies on the device lock
  * screen — when it exists, we prefer it over no gate at all. The "no protection" branch only kicks
  * in when neither is available; the UI surfaces a persistent warning in that case (§ 6).
@@ -36,7 +39,7 @@ class BiometricGate(
      * leak [BiometricManager] constants into UI code.
      */
     fun status(): BiometricGateStatus =
-        when (biometricManager.canAuthenticate(ALLOWED_AUTHENTICATORS)) {
+        when (biometricManager.canAuthenticate(allowedAuthenticators)) {
             BiometricManager.BIOMETRIC_SUCCESS -> BiometricGateStatus.AVAILABLE
             BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE,
             BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE,
@@ -61,7 +64,7 @@ class BiometricGate(
                 .Builder()
                 .setTitle(title)
                 .setSubtitle(subtitle)
-                .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
+                .setAllowedAuthenticators(allowedAuthenticators)
                 // No setNegativeButtonText: it is forbidden when DEVICE_CREDENTIAL is among the
                 // authenticators (BiometricPrompt builds its own "Use PIN" affordance).
                 .build()
@@ -106,8 +109,18 @@ class BiometricGate(
         ): BiometricPrompt
     }
 
-    companion object {
-        const val ALLOWED_AUTHENTICATORS: Int = BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+    private companion object {
+        /**
+         * API 28-29 reject `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` as unsupported even when a screen lock is set,
+         * which reads as "no protection" and opens the Vault without asking. `BIOMETRIC_WEAK` is the only
+         * biometric class that can be combined with the screen lock there.
+         */
+        val allowedAuthenticators: Int =
+            if (Build.VERSION.SDK_INT in Build.VERSION_CODES.P..Build.VERSION_CODES.Q) {
+                BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+            } else {
+                BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+            }
     }
 }
 

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 
 ### Fixed
 - The welcome audio could occasionally vanish from My Bomps, next to your own audios, until the list refreshed
+- On Android 9 and 10 the Vault now asks for your fingerprint or screen lock; it used to open without asking, and to say the phone had no screen lock even when it did
 - If the phone fails to pause an audio or to jump to another point in it, the player no longer shows it as paused or moved while it keeps playing
 
 ### For nerds 🤓
