@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-06-07
 - **Supersedes:** —
+- **Amended by:** [ADR 0032](0032-git-hooks-installed-as-stubs.md) — hooks are installed as stubs, not copies
 
 ## Context
 
