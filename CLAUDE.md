@@ -165,7 +165,7 @@ Full checklists: CONTRIBUTING.md § *Testing → Pre-PR checklist* / *Pre-push c
 
 - Smoke tests required: new `Activity` (§ *Activity smoke tests*); new full-screen Composable with business logic (`createComposeRule()`); Composables with durable state need at least one `scenario.recreate()` test (§ *Stateful Composables*).
 - Run `./gradlew check -x test && ./gradlew test` before pushing. Detekt max line length: **150**.
-- **`.githooks/pre-push` runs the cheap CI guards** (grep guards + `ktlintCheck detekt spotlessCheck`). `PREPUSH_FULL=1` adds unit tests + Android Lint; escape hatch `git push --no-verify`; auto-fix `ktlintFormat` / `spotlessApply`.
+- **`.githooks/pre-push` runs the cheap CI guards** (grep guards + `ktlintCheck detekt spotlessCheck`). `PREPUSH_FULL=1` adds unit tests + Android Lint; never `--no-verify`; auto-fix `ktlintFormat` / `spotlessApply`.
 - **Atomic commits, rebase, no squash** ([ADR 0031](docs/adr/0031-rebase-atomic-commits-no-squash.md)): rebase on `develop`, then `git push --force-with-lease origin <branch>` (named, never `HEAD`; not chained to `git rebase`). Never force-push `develop`.
 - **Functional changes also require the local UI test suite** (§ *Local UI test suite*). Touching Composables, ViewModels, intents, navigation, deep links, or persistence → run `./scripts/run-instrumented-tests.sh` (cold-boots the emulator; never run the Gradle task against a warm AVD). CircleCI does not execute it. Cosmetic-only changes (CHANGELOG, copy, README, comments) are exempt.
 - **Changing the app startup path** (Application/Activity `onCreate`, first-frame Composables, startup-time deps): regenerate the committed Baseline Profile — procedure + when in CONTRIBUTING.md § *Baseline Profile*.
