@@ -3,7 +3,7 @@
 # pre-push — run CI's cheap checks locally so style/format/guard failures are
 # caught before the push instead of round-tripping through CircleCI.
 #
-# Installed by COPY into .git/hooks/ via scripts/install-hooks.sh. It is NOT
+# Run by the stub that scripts/install-hooks.sh writes into .git/hooks/. It is NOT
 # wired through `git config core.hooksPath`: the remote (CCR) environment owns
 # core.hooksPath globally to install the commit-signing / Co-authored-by hooks,
 # and overriding it would silently break verified commits. CCR's hooks are

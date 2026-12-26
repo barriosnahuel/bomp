@@ -83,7 +83,7 @@ Two write-time invariants below; the full procedure (Firebase projects, signing 
 
 - Worktrees live as **siblings of the primary worktree** (`../push-me-<topic>`), never nested under `.claude/` (the IDE would index it as a project). The committed `WorktreeCreate` hook (`.claude/hooks/create-sibling-worktree.sh`) applies this layout to harness/subagent worktrees. Full lifecycle (layout + merged-worktree cleanup) in [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md).
 - Real `google-services.json` lives only in the working tree via `git update-index --skip-worktree` (the committed copies are scrubbed dummies so CI compiles) — **never** unmark + `git add` without first stashing the real file, or you leak real keys.
-- The `post-merge` hook that auto-cleans merged worktrees is installed by **copy** into `.git/hooks/` (via `scripts/install-hooks.sh`, re-armed by the committed `SessionStart` hook) — **never** rewire it through `git config core.hooksPath` (it breaks the remote env's commit-signing; see [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md)).
+- Git hooks live in `.githooks/`; `scripts/install-hooks.sh` (run by the `SessionStart` hook) writes stubs into `.git/hooks/` that run the current branch's version ([ADR 0032](docs/adr/0032-git-hooks-installed-as-stubs.md)) — **never** rewire them through `git config core.hooksPath` (it breaks the remote env's commit-signing).
 
 ## Android resources naming
 

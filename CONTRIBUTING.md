@@ -189,7 +189,7 @@ CI linters that must pass:
 
 Run `./gradlew check -x test && ./gradlew test` before pushing — catches the same failures CI reports without waiting for a full CI run.
 
-**Enforced locally by `.githooks/pre-push`** (installed by copy via `scripts/install-hooks.sh`, re-armed each session). On every `git push` it runs CI's cheap checks fail-fast, cheapest first — the pure grep guards (`check-adr-invariants.sh`, `check-security-test-count.sh`, `check-analytics-wrapper.sh`, `check-test-assertions.sh`; the latter two are the shared scripts the `analytics-wrapper-guard` / `test-assertion-guard` CI jobs also call), then `./gradlew ktlintCheck detekt spotlessCheck`. A failing check blocks the push and prints the auto-fix command (`ktlintFormat` / `spotlessApply`) where applicable.
+**Enforced locally by `.githooks/pre-push`** (run through a stub that `scripts/install-hooks.sh` writes, re-armed each session). On every `git push` it runs CI's cheap checks fail-fast, cheapest first — the pure grep guards (`check-adr-invariants.sh`, `check-security-test-count.sh`, `check-analytics-wrapper.sh`, `check-test-assertions.sh`; the latter two are the shared scripts the `analytics-wrapper-guard` / `test-assertion-guard` CI jobs also call), then `./gradlew ktlintCheck detekt spotlessCheck`. A failing check blocks the push and prints the auto-fix command (`ktlintFormat` / `spotlessApply`) where applicable.
 
 - **Heavy path is opt-in:** `PREPUSH_FULL=1 git push` also runs `./gradlew test` + `:app:lintDebug :app:lintRelease`. Kept out of the default path so the hook stays fast; CI runs them regardless.
 - **Escape hatch:** `git push --no-verify` skips the hook entirely — for cosmetic-only pushes (CHANGELOG, copy strings, README, comments).
@@ -562,7 +562,7 @@ This is distinct from the swap-from-disk procedure above (used the first time yo
 
 ### Cleaning up merged worktrees
 
-Worktrees created per task — by the `delegate` Claude Code skill (user-level, **not** in this repo), by harness subagents, or by hand — accumulate after their PR merges: `deleteBranchOnMerge` drops the *remote* branch, but the **local** worktree and branch linger. `scripts/cleanup-merged-worktrees.sh` removes them automatically. The full rationale (why keyed on the PR's merged commit and not git ancestry/branch name, why copy-install instead of `core.hooksPath`, how it relates to the harness's own cleanup) is in [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md) — this section is the operator's how-to.
+Worktrees created per task — by the `delegate` Claude Code skill (user-level, **not** in this repo), by harness subagents, or by hand — accumulate after their PR merges: `deleteBranchOnMerge` drops the *remote* branch, but the **local** worktree and branch linger. `scripts/cleanup-merged-worktrees.sh` removes them automatically. The full rationale (why keyed on the PR's merged commit and not git ancestry/branch name, why not `core.hooksPath`, how it relates to the harness's own cleanup) is in [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md) — this section is the operator's how-to.
 
 **Trigger.** The committed `.githooks/post-merge` hook runs the script on the `git pull` of `develop` that follows a merge (only on `develop`; always exits 0, so it can never block a pull).
 
@@ -580,7 +580,7 @@ Preview without changing anything (side-effect-free):
 ./scripts/test-cleanup-merged-worktrees.sh
 ```
 
-**Installation.** The hook is installed by copy into `$(git rev-parse --git-common-dir)/hooks` via `scripts/install-hooks.sh`, re-armed every session by a committed `SessionStart` hook in `.claude/settings.json` (a fresh clone self-arms on its first session; the installed copy then persists for terminal `git pull`s). Arm it by hand for a clone you won't open in Claude Code — **not** via `core.hooksPath`, see [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md):
+**Installation.** `scripts/install-hooks.sh` writes a stub into `$(git rev-parse --git-common-dir)/hooks` for each file in `.githooks/`. The stub runs the current branch's version of that hook ([ADR 0032](docs/adr/0032-git-hooks-installed-as-stubs.md)). A committed `SessionStart` hook in `.claude/settings.json` re-arms it every session (a fresh clone self-arms on its first session; the stubs then persist for terminal `git pull`s). Arm it by hand for a clone you won't open in Claude Code — **not** via `core.hooksPath`, see [ADR 0014](docs/adr/0014-worktree-lifecycle-sibling-layout-and-cleanup.md):
 
 ```bash
 ./scripts/install-hooks.sh
