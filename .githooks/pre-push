@@ -3,7 +3,7 @@
 # pre-push — run CI's cheap checks locally so style/format/guard failures are
 # caught before the push instead of round-tripping through CircleCI.
 #
-# Installed by COPY into .git/hooks/ via scripts/install-hooks.sh. It is NOT
+# Run by the stub that scripts/install-hooks.sh writes into .git/hooks/. It is NOT
 # wired through `git config core.hooksPath`: the remote (CCR) environment owns
 # core.hooksPath globally to install the commit-signing / Co-authored-by hooks,
 # and overriding it would silently break verified commits. CCR's hooks are
@@ -13,8 +13,9 @@
 # Mirrors the CircleCI PR workflow's fail-fast ordering: the pure grep/bash
 # guards first (seconds, no Gradle), then the cheap Gradle linters. The heavy
 # unit-test + Android-lint jobs stay OUT of the default path to keep the hook
-# fast; opt in with PREPUSH_FULL=1. Skip the whole hook with `git push
-# --no-verify` for cosmetic-only pushes (CHANGELOG, README, comments).
+# fast; opt in with PREPUSH_FULL=1. A push that only touches files no Gradle linter
+# reads (Markdown, shell, repo tooling) skips the linters by itself; there is no
+# manual bypass (ADR 0033).
 #
 # Checks run against the current working tree (= the pushed state when HEAD is
 # committed and the tree is clean, the normal case).
@@ -26,9 +27,28 @@ cd "$(git rev-parse --show-toplevel)"
 # <remote-sha>. git sets <local-ref> to "(delete)" for a deletion. Skip the
 # (heavy) checks when every pushed ref is a deletion or there's nothing to push —
 # no new code to validate, and the linters would run for nothing.
+#
+# The same loop decides whether the Gradle linters have anything to read. They run
+# unless every changed file is on the allowlist below, so an unknown file type, or a
+# range git can't resolve, means "run them".
 has_content=0
-while read -r local_ref _ _ _; do
-    [ "$local_ref" = "(delete)" ] || has_content=1
+needs_linters=0
+while read -r local_ref local_sha _ remote_sha; do
+    [ "$local_ref" = "(delete)" ] && continue
+    has_content=1
+    base="$remote_sha"
+    # A new remote branch comes as all zeros, and a rebased one may point to a commit
+    # this clone doesn't have: compare with develop in both cases.
+    if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+        base="$(git merge-base "$local_sha" origin/develop 2>/dev/null)" || { needs_linters=1; continue; }
+    fi
+    changed="$(git diff --name-only "$base" "$local_sha" 2>/dev/null)" || { needs_linters=1; continue; }
+    while IFS= read -r file; do
+        case "$file" in
+            "" | *.md | *.sh | .githooks/* | .github/* | .circleci/* | .claude/*) ;;
+            *) needs_linters=1 ;;
+        esac
+    done <<<"$changed"
 done
 if [ "$has_content" -eq 0 ]; then
     echo "▶ pre-push: only ref deletions (or nothing to push) — skipping checks."
@@ -39,7 +59,6 @@ fail() {
     echo "" >&2
     echo "✘ pre-push blocked: $1" >&2
     [ -n "${2:-}" ] && echo "  ↳ $2" >&2
-    echo "  (cosmetic-only push? re-run with: git push --no-verify)" >&2
     exit 1
 }
 
@@ -53,8 +72,12 @@ echo "▶ pre-push: running CI's fast checks locally (PREPUSH_FULL=1 adds tests 
 ./scripts/check-outliving-work.sh      || fail "a JVM test mounts a host without neutralising its async work (outliving-work-guard)" "stub the source in @Before (mockkObject(WaveformExtractor)) or dispose the screen before teardown"
 
 # ── 2. Cheap Gradle linters (detekt + ktlint + spotless) ────────────────────
-./gradlew ktlintCheck detekt spotlessCheck \
-    || fail "Gradle linters failed (ktlint / detekt / spotless)" "auto-fix style: ./gradlew ktlintFormat — auto-fix license headers: ./gradlew spotlessApply — detekt needs manual fixes (config/detekt)"
+if [ "$needs_linters" -eq 1 ]; then
+    ./gradlew ktlintCheck detekt spotlessCheck \
+        || fail "Gradle linters failed (ktlint / detekt / spotless)" "auto-fix style: ./gradlew ktlintFormat — auto-fix license headers: ./gradlew spotlessApply — detekt needs manual fixes (config/detekt)"
+else
+    echo "▶ pre-push: no file the Gradle linters read — skipping them."
+fi
 
 # ── 3. Opt-in heavy path: unit tests + Android lint (CI runs these too) ──────
 if [ "${PREPUSH_FULL:-}" = "1" ]; then

@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog][]. Through v2.3.0 this project used [S
 - ktlint moves to 2.0.0, its first stable release outside Pinterest (`io.github.ktlint.core`), without reformatting any file; its two newly standard `when` rules stay off
 - The build now also fails on comparisons Kotlin can prove are always false (`-Xstrict-equality-for-structural-classes`, still pre-stable in 2.5); no existing code tripped it
 - PRs land by rebase or merge commit, never squash, so each commit keeps its reason on `develop` (ADR 0031); Claude Code sessions can push a rebased work branch without stopping for approval
+- Each worktree now runs the git hooks of its own branch: `scripts/install-hooks.sh` installs stubs instead of copies, so a session on an old branch no longer changes the hooks of every other worktree (ADR 0032)
+- The pre-push hook skips the Gradle linters by itself when a push only touches docs, shell scripts or repo tooling, and no longer suggests `--no-verify` (ADR 0033)
 - `:app` now declares `androidx.core:core-ktx` explicitly (1.19.1) instead of relying on it arriving transitively through other AndroidX libraries
 
 #### Fixed

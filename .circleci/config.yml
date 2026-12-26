@@ -155,6 +155,12 @@ jobs:
       - run:
           name: "Behaviour test for scripts/cleanup-merged-worktrees.sh"
           command: ./scripts/test-cleanup-merged-worktrees.sh
+      - run:
+          name: "Behaviour test for scripts/install-hooks.sh"
+          command: ./scripts/test-install-hooks.sh
+      - run:
+          name: "Behaviour test for .githooks/pre-push"
+          command: ./scripts/test-pre-push.sh
 
   # The instrumented suite itself is not run in CI (ADR 0001) — but the watchdog that
   # decides when to kill it is pure bash over stubbed adb/emulator/gradlew, so it is,
