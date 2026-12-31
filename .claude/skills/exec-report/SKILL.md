@@ -95,8 +95,10 @@ Compare the last 7 days vs the previous 7 days whenever there is data.
       now follows `bring_selected`. `import_hub_import_selected` (the old file-browser row) is no longer
       emitted; read it only for versions before 029, and never sum it with `bring_selected` across that
       boundary — they measure different taps. The file browser has its own pair on the guide:
-      `bring_guide_files_selected` / `screen_view {bring_guide}` (did they reach for it? leave out of the
-      denominator the guide views that fired `import_option_hidden {surface=bring_guide}` — no footer to tap) →
+      `bring_guide_files_selected` / `screen_view {bring_guide}`, both as `COUNT(DISTINCT user_pseudo_id)`,
+      never as event counts: leaving the file browser without an audio counts the guide again, so a ratio of
+      events falls with no change in behavior (did they reach for it? leave out of the
+      denominator the users whose guide fired `import_option_hidden {surface=bring_guide}` — no footer to tap) →
       `import_picker_result` split by `picked` (did the picker return a file?) → `sound_add {source=import}`.
       `picked=false` is "came back empty", never "cancelled": the system does not tell the two apart. Treat
       `source=onboarding_finish` as a separate cohort (don't put it in the denominator of proactive intent
@@ -197,6 +199,11 @@ Compare the last 7 days vs the previous 7 days whenever there is data.
       the SDK's SCREEN_NAME param). Values (`CanonicalScreenName.kt`): my_sounds,
       explore_sounds, about, search_sound, add_sound, edit_sound, vault, vault_listen,
       vault_unlock, collection_create, manage_collections, onboarding, bring_guide, record_sound.
+      COUNTING CHANGE, first release after 2026.11.1: a view now also counts when the user comes back from
+      another app, or back to a tab from the recorder, naming or listen mode; a rotation no longer counts
+      `add_sound` twice. Views go up with no extra usage: never compare view counts, or ratios with views
+      in the denominator, between a version before the change and one after it. Compare distinct users, and
+      cut by `app_info.version` in the weeks where both are active. `vault_unlock` did not change.
 
    h) LIMITED DEVICES (no microphone / no file browser, ADR 0019 § Microphone-less devices). Measured per
       situation, so a user who never reaches one of these surfaces is invisible — say so when reading it.

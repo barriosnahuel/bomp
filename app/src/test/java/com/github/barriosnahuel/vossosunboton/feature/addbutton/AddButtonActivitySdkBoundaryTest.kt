@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
  */
 @Config(sdk = [VERSION_CODES.N, VERSION_CODES.TIRAMISU, VERSION_CODES.UPSIDE_DOWN_CAKE]) // sdk-boundary: IntentCompat, SDK_INT >= 34
 internal class AddButtonActivitySdkBoundaryTest : AbstractRobolectricTest() {
-    // screen_view fires from AddButtonScreen's composition (not the Activity): flush the
+    // screen_view fires from the composition (see ReportScreen): flush the
     // pending frame (waitForIdle in launch) before asserting on fake.screens.
     @get:Rule
     val composeTestRule = createEmptyComposeRule()

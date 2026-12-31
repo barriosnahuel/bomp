@@ -76,12 +76,16 @@ import com.github.barriosnahuel.vossosunboton.commons.android.analytics.Analytic
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.AnalyticsTrackerProvider
 import com.github.barriosnahuel.vossosunboton.commons.android.error.Tracker
 import com.github.barriosnahuel.vossosunboton.ui.AppIcons
+import com.github.barriosnahuel.vossosunboton.ui.ReportSheet
 import com.github.barriosnahuel.vossosunboton.ui.theme.Spacing
 import com.github.barriosnahuel.vossosunboton.util.withDeviceHl
 import kotlinx.coroutines.launch
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(
+    onBack: () -> Unit,
+    onSheetChange: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     // Saveable so a rotation while reading the license sheet does not collapse it back to the
     // About screen and force the user to find + reopen it.
@@ -220,6 +224,7 @@ fun AboutScreen(onBack: () -> Unit) {
         }
     }
 
+    ReportSheet(isOpen = isLicenseSheetVisible, onSheetChange = onSheetChange)
     if (isLicenseSheetVisible) {
         ModalBottomSheet(
             onDismissRequest = { isLicenseSheetVisible = false },

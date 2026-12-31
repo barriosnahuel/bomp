@@ -83,12 +83,6 @@ internal fun RecorderHost(
     // inside the VM so a recomposition (or a config-change recreate, which keeps the VM) can't re-run it.
     LaunchedEffect(Unit) { viewModel.onEnter(resumeDraft = resumeDraft) }
 
-    // screen_view fires from composition, not from a host callback: a manual GA4 screen_view logged
-    // before the Activity is in focus is silently dropped by the SDK.
-    LaunchedEffect(Unit) {
-        AnalyticsTrackerProvider.get(context.applicationContext).logScreen(CanonicalScreenName.RECORD_SOUND)
-    }
-
     // Backgrounding frees the mic and stops the preview, as the Activity's onStop did. A config-change
     // recreate (locale/theme — rotation is handled in place) also routes through ON_STOP; treating it as
     // a background would auto-stop the recording on every such change, so it is filtered out the same way.

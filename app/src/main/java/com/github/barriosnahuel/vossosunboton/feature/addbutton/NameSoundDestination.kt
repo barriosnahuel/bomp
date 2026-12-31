@@ -34,14 +34,15 @@ internal fun NameSoundDestination(
     context: Context,
     onDone: () -> Unit,
     onBack: () -> Unit,
+    onSheetChange: (Boolean) -> Unit,
 ) {
     val library by viewModel.library.collectAsStateWithLifecycle()
     val initialLoadComplete by viewModel.isInitialLoadComplete.collectAsStateWithLifecycle()
 
     // Resolved on the first library snapshot that can satisfy the route, then pinned. Re-deriving on
     // every emission would hand AddButtonScreen a *different* Edit mode the moment the rename it just
-    // saved lands in the library — `Sound` compares by all fields (ADR 0008) — re-keying that screen's
-    // `screen_view` effect and double-counting `edit_sound`. Pinning in a plain holder (not snapshot
+    // saved lands in the library — `Sound` compares by all fields (ADR 0008) — re-keying whatever that
+    // screen remembers by its mode. Pinning in a plain holder (not snapshot
     // state) keeps this a memo: resolution stays synchronous with composition, so the not-found branch
     // below can't fire on a first frame that simply hasn't resolved yet.
     val pinned = remember(key) { ResolvedMode() }
@@ -72,6 +73,7 @@ internal fun NameSoundDestination(
         source = key.source,
         onSaved = { onDone() },
         onNavigateUp = onBack,
+        onSheetChange = onSheetChange,
     )
 }
 
