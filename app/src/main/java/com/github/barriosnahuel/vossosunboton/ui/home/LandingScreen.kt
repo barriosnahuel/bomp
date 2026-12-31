@@ -259,7 +259,8 @@ fun LandingScreen(viewModel: SoundsViewModel) {
     // A sheet that the visible destination opened by itself (About's license, naming's new collection).
     // Saveable like the sheets: a rebuilt app must know they are open on its first frame. The explicit saver
     // copies the value; the default one saves this same state, which ReportSheet clears on the way out.
-    var isDestinationSheetOpen by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(false) }
+    // Keyed on the route: a rebuilt destination that closes before showing its sheet never takes the flag back.
+    var isDestinationSheetOpen by rememberSaveable(navState.visibleRoute, stateSaver = autoSaver()) { mutableStateOf(false) }
     // The Hub closes before the recorder opens, with a draft lookup (and its guard) in between: the tab is
     // only passing by.
     var isLeavingHub by remember { mutableStateOf(false) }

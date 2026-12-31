@@ -400,6 +400,51 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
     }
 
     @Test
+    fun `an app killed with a sheet over an audio that is gone keeps counting the other screens`() {
+        openLanding()
+        openEdit()
+        openNewCollectionSheet()
+
+        val counted =
+            screensDuring {
+                comeBackAfterProcessDeath { SoundsRepository(context).clearForTest() }
+                composeTestRule.waitUntil(INITIAL_LOAD_TIMEOUT_MS) { viewModel.isInitialLoadComplete.value }
+                composeTestRule.waitForIdle()
+                composeTestRule.selectTab(AppTab.VAULT)
+            }
+
+        assertThat(counted).containsExactly(CanonicalScreenName.MY_SOUNDS, CanonicalScreenName.VAULT).inOrder()
+    }
+
+    @Test
+    fun `an app killed with a sheet open counts the tab when a link replaces that screen`() {
+        openLanding()
+        openEdit()
+        openNewCollectionSheet()
+
+        val counted =
+            screensDuring {
+                val state = Bundle()
+                val _ =
+                    landing
+                        .pause()
+                        .stop()
+                        .saveInstanceState(state)
+                        .destroy()
+                landing = Robolectric.buildActivity(LandingActivity::class.java).create(state)
+                val _ = landing.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("push-me://open/home")))
+                val _ =
+                    landing
+                        .start()
+                        .postCreate(null)
+                        .resume()
+                        .visible()
+            }
+
+        assertThat(counted).containsExactly(CanonicalScreenName.MY_SOUNDS)
+    }
+
+    @Test
     fun `an app killed while editing an audio counts the edit screen on return`() {
         openLanding()
         openEdit()
@@ -470,6 +515,14 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
         composeTestRule.onNodeWithText(SOUND_NAME).performTouchInput { longClick() }
         composeTestRule.waitForIdle()
         tapText(R.string.app_vault_card_overflow_rename)
+    }
+
+    private fun openNewCollectionSheet() {
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.app_addbutton_collections_new_chip))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
     }
 
     private fun openVaultWithTheAudio() {
