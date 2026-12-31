@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -192,6 +193,30 @@ internal class AddButtonTrampolineTest : AbstractRobolectricTest() {
         composeTestRule.waitForIdle()
 
         leaveAndComeBack()
+        assertThat(addSoundViews()).isEqualTo(1)
+
+        composeTestRule.dismissSheetWithBack()
+        assertThat(addSoundViews()).isEqualTo(2)
+    }
+
+    @Test
+    fun `an app killed in the background with the new collection sheet open does not count naming until the sheet closes`() {
+        val _ = launch(shareIntent(SAMPLE_URI))
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.app_addbutton_collections_new_chip))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        val state = Bundle()
+        val _ =
+            controller!!
+                .pause()
+                .stop()
+                .saveInstanceState(state)
+                .destroy()
+        controller = Robolectric.buildActivity(AddButtonActivity::class.java, shareIntent(SAMPLE_URI)).setup(state)
+        composeTestRule.waitForIdle()
         assertThat(addSoundViews()).isEqualTo(1)
 
         composeTestRule.dismissSheetWithBack()

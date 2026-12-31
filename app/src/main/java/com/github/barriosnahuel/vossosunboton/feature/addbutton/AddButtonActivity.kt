@@ -15,7 +15,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.autoSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
@@ -76,7 +77,10 @@ class AddButtonActivity : FragmentActivity() {
         }
         setContent {
             AppTheme {
-                var isSheetOpen by remember { mutableStateOf(false) }
+                // Saveable like the sheet: a rebuilt app must know it is open on its first frame. The explicit
+                // saver copies the value; the default one saves this same state, which ReportSheet clears on the
+                // way out.
+                var isSheetOpen by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(false) }
                 ReportScreen(
                     screen = ScreenView(CanonicalScreenName.ADD_SOUND, source = AddSoundSource.SHARE),
                     visitKey = visit,

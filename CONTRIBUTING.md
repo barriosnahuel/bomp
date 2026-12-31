@@ -961,6 +961,7 @@ on refactor — every screen is reported by hand, through `ReportScreen`
 | Rotation, theme or language change (the Activity is recreated) | No |
 | Something that only pauses (a permission dialog) | No |
 | A bottom sheet opening or closing over the screen | No — but if the user came back with the sheet open, the screen counts when it closes |
+| Passing by a tab on the way from the Hub to the recorder, the pending-take question included | No |
 | A new share over an open `AddButtonActivity` | Yes, even with the same audio |
 
 Call `ReportScreen` from what decides which screen shows — `LandingScreen` for

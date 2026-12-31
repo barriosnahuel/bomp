@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -32,6 +33,8 @@ import com.github.barriosnahuel.vossosunboton.feature.addbutton.AddSoundSource
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlaybackState
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerController
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerControllerFactory
+import com.github.barriosnahuel.vossosunboton.feature.recorder.RecorderDraft
+import com.github.barriosnahuel.vossosunboton.feature.recorder.RecorderDraftStoreProvider
 import com.github.barriosnahuel.vossosunboton.feature.vault.security.VaultSessionState
 import com.github.barriosnahuel.vossosunboton.model.CollectionAccess
 import com.github.barriosnahuel.vossosunboton.model.data.local.defaultaudios.PackagedAudios
@@ -39,12 +42,14 @@ import com.github.barriosnahuel.vossosunboton.model.data.manager.CollectionsRepo
 import com.github.barriosnahuel.vossosunboton.model.data.manager.SoundsRepository
 import com.github.barriosnahuel.vossosunboton.testSound
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -54,6 +59,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * What counts as one `screen_view` on Landing, one test per transition: each time the user sees the screen
@@ -96,6 +102,7 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
     fun tearDown() {
         landing.pause().stop().destroy()
         VaultSessionState.clearForTest()
+        RecorderDraftStoreProvider.setForTest(null)
         PlayerControllerFactory.instance = originalController
         AnalyticsTrackerProvider.setForTest(null)
         runBlocking {
@@ -325,6 +332,24 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
     }
 
     @Test
+    fun `the question about a pending take does not count the tab behind it`() {
+        RecorderDraftStoreProvider.setForTest(
+            mockk(relaxed = true) {
+                every { draft } returns flowOf(null)
+                coEvery { current() } returns RecorderDraft(File("take.m4a"), durationMs = 1_000)
+            },
+        )
+        openLanding()
+        tapDescription(R.string.app_hub_fab_description)
+        leaveAndComeBack()
+        composeTestRule.waitForIdle()
+
+        assertThat(screensDuring { tapText(R.string.app_hub_record) }).isEmpty()
+        assertThat(screensDuring { tapText(R.string.app_recorder_draft_guard_record_new) })
+            .containsExactly(CanonicalScreenName.RECORD_SOUND)
+    }
+
+    @Test
     fun `coming back with the license sheet open does not count About until the sheet closes`() {
         openLanding()
         tapDescription(R.string.app_overflow_menu)
@@ -334,6 +359,46 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
 
         assertThat(screensDuring { leaveAndComeBack() }).isEmpty()
         assertThat(screensDuring { composeTestRule.dismissSheetWithBack() }).containsExactly(CanonicalScreenName.ABOUT)
+    }
+
+    @Test
+    fun `an app killed in the background with the license sheet open does not count About until the sheet closes`() {
+        openLanding()
+        tapDescription(R.string.app_overflow_menu)
+        tapText(R.string.app_about)
+        composeTestRule.onNodeWithText(context.getString(R.string.app_about_license)).performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        assertThat(screensDuring { comeBackAfterProcessDeath() }).isEmpty()
+        assertThat(screensDuring { composeTestRule.dismissSheetWithBack() }).containsExactly(CanonicalScreenName.ABOUT)
+    }
+
+    @Test
+    fun `an app killed while editing an audio that is gone does not count the edit screen`() {
+        openLanding()
+        openEdit()
+
+        val counted =
+            screensDuring {
+                comeBackAfterProcessDeath { SoundsRepository(context).clearForTest() }
+                composeTestRule.waitUntil(INITIAL_LOAD_TIMEOUT_MS) { viewModel.isInitialLoadComplete.value }
+            }
+
+        assertThat(counted).containsExactly(CanonicalScreenName.MY_SOUNDS)
+    }
+
+    @Test
+    fun `an app killed while editing an audio counts the edit screen on return`() {
+        openLanding()
+        openEdit()
+
+        val counted =
+            screensDuring {
+                comeBackAfterProcessDeath()
+                composeTestRule.waitUntil(INITIAL_LOAD_TIMEOUT_MS) { viewModel.isInitialLoadComplete.value }
+            }
+
+        assertThat(counted).containsExactly(CanonicalScreenName.EDIT_SOUND)
     }
 
     private fun openLanding(intent: Intent? = null) {
@@ -353,6 +418,20 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
     private fun leaveAndComeBack() {
         leave()
         val _ = landing.restart().start().resume()
+    }
+
+    /** A new process gets the saved state and nothing else: every ViewModel starts over. */
+    private fun comeBackAfterProcessDeath(meanwhile: suspend () -> Unit = {}) {
+        val state = Bundle()
+        val _ =
+            landing
+                .pause()
+                .stop()
+                .saveInstanceState(state)
+                .destroy()
+        runBlocking { meanwhile() }
+        landing = Robolectric.buildActivity(LandingActivity::class.java).setup(state)
+        composeTestRule.waitForIdle()
     }
 
     private fun recreate() {

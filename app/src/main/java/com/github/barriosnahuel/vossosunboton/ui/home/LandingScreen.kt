@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -256,15 +257,21 @@ fun LandingScreen(viewModel: SoundsViewModel) {
     val collectionSheet by viewModel.activeCollectionSheet.collectAsStateWithLifecycle()
     val assignSheetAudioId by viewModel.activeAssignAudioId.collectAsStateWithLifecycle()
     // A sheet that the visible destination opened by itself (About's license, naming's new collection).
-    var isDestinationSheetOpen by remember { mutableStateOf(false) }
-    // The Hub closes before the recorder opens, with a draft lookup in between: the tab is only passing by.
+    // Saveable like the sheets: a rebuilt app must know they are open on its first frame. The explicit saver
+    // copies the value; the default one saves this same state, which ReportSheet clears on the way out.
+    var isDestinationSheetOpen by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(false) }
+    // The Hub closes before the recorder opens, with a draft lookup (and its guard) in between: the tab is
+    // only passing by.
     var isLeavingHub by remember { mutableStateOf(false) }
+    // Naming shows nothing until the library has the audio to edit, and closes itself if it is gone.
+    val library by viewModel.library.collectAsStateWithLifecycle()
+    val isEditPending = (navState.visibleRoute as? NameSoundRoute)?.editSoundId?.let { id -> library.none { it.id == id } } ?: false
     val visibleScreen = visibleScreen(navState, isSearchVisible)
     ReportScreen(
         screen = visibleScreen,
         covered =
-            navState.visibleRoute is ImportHubRoute || isLeavingHub || isDestinationSheetOpen ||
-                collectionSheet != null || assignSheetAudioId != null,
+            navState.visibleRoute is ImportHubRoute || isLeavingHub || showDraftGuard || isEditPending ||
+                isDestinationSheetOpen || collectionSheet != null || assignSheetAudioId != null,
         isCurrent = { visibleScreen(navState, isSearchVisible) == visibleScreen },
     )
 
