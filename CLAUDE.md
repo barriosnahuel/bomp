@@ -177,7 +177,7 @@ Firebase Analytics goes through the `AnalyticsTracker` wrapper (`commons_android
 Hard rules:
 
 - Never call `FirebaseAnalytics.getInstance(...)` or `.logEvent(...)` outside the wrapper — the `analytics-wrapper-guard` CI job fails the build.
-- Auto `screen_view` is disabled via manifest meta-data; every screen emits `tracker.logScreen(CanonicalScreenName.X)` manually with a canonical literal — from composition (`LaunchedEffect`), never `Activity.onCreate`: GA4 silently drops a `screen_view` logged before the Activity is in focus (guard: `AddButtonScreenScreenViewTest`).
+- Auto `screen_view` is disabled via manifest meta-data. The host that picks the screen calls `ReportScreen(ScreenView(CanonicalScreenName.X))`: one count per visit, after the resume (GA4 silently drops earlier ones). Never `logScreen` from `onCreate`, a `LaunchedEffect` or a `NavDisplay` entry; only `vault_unlock` logs directly.
 - The `first_*` variant is emitted by the wrapper when the event declares `hasFirstVariant = true` — call-sites never reference `first_*` directly.
 - In tests: substitute with `AnalyticsTrackerProvider.setForTest(FakeAnalyticsTracker())`, assert with `fake.assertEmitted(...)` / `fake.assertScreenView(...)`. Never mock `AnalyticsTracker` directly. A test driving the **real** `PlayerControllerImpl` needs the fake too — its engine reports transport use, and without it the real tracker is built and fails an *unrelated* test.
 

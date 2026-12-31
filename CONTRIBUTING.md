@@ -949,8 +949,26 @@ in the sibling backlog repo.
 
 Firebase auto-tracking of `screen_view` is **disabled** in
 `AndroidManifest.xml` so reports never get coupled to class names that break
-on refactor — every screen calls `tracker.logScreen(CanonicalScreenName.X)`
-manually.
+on refactor — every screen is reported by hand, through `ReportScreen`
+(`app/.../ui/ReportScreen.kt`).
+
+**What counts as one `screen_view`.** Each time the user sees the screen:
+
+| Transition | Counts? |
+|---|---|
+| Opening the screen, or returning to it from another screen of the app | Yes |
+| Coming back from another app, the file browser included (stop → start) | Yes, only the screen the user sees |
+| Rotation, theme or language change (the Activity is recreated) | No |
+| Something that only pauses (a permission dialog) | No |
+| A bottom sheet opening or closing over the screen | No — but if the user came back with the sheet open, the screen counts when it closes |
+| A new share over an open `AddButtonActivity` | Yes, even with the same audio |
+
+Call `ReportScreen` from what decides which screen shows — `LandingScreen` for
+the whole graph, `AddButtonActivity` for the share sheet — not from the screen
+itself: inside a `NavDisplay` entry it would also count the screen that a
+cancelled back gesture only previews. `vault_unlock` is the exception: it marks
+an unlock attempt, not a visit, so `requestUnlock` logs it directly. On Android 9
+and 10 a PIN can open as its own system screen; if the app stops behind it, `vault` counts again on return.
 
 **Co-evolution with the weekly report.** Adding, renaming, or removing an
 analytics event/param/track → update `.claude/skills/exec-report/SKILL.md` in
@@ -991,8 +1009,8 @@ skill doesn't, the report silently goes blind to the new event.
 
 ### When adding a new tracked action
 
-1. Decide: full screen → `tracker.logScreen(CanonicalScreenName.X)` and add
-   the constant. Discrete action → add an `AnalyticsEvent` subclass; decide
+1. Decide: full screen → add the constant and map its route in
+   `LandingScreen`'s `screenFor` (or call `ReportScreen` from its Activity). Discrete action → add an `AnalyticsEvent` subclass; decide
    `hasFirstVariant`.
 2. Update the event table in plan 04 §4.2 (sibling backlog repo).
 3. Add a wrapper-level test in `commons_android/src/test/.../analytics/`.
