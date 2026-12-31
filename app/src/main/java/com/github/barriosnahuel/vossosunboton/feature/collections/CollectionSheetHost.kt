@@ -39,7 +39,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.github.barriosnahuel.vossosunboton.R
+import com.github.barriosnahuel.vossosunboton.commons.android.analytics.CanonicalScreenName
 import com.github.barriosnahuel.vossosunboton.model.CollectionAccess
+import com.github.barriosnahuel.vossosunboton.ui.ReportScreen
+import com.github.barriosnahuel.vossosunboton.ui.ScreenView
 import com.github.barriosnahuel.vossosunboton.ui.home.CollectionSheetRequest
 import com.github.barriosnahuel.vossosunboton.ui.home.SoundsViewModel
 import com.github.barriosnahuel.vossosunboton.ui.theme.Spacing
@@ -65,20 +68,9 @@ internal fun CollectionSheetHost(viewModel: SoundsViewModel) {
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
     val coroutineScope = rememberCoroutineScope()
-    // Emit a screen_view the first time this composition sees a non-null request. The sheet is
-    // a self-contained surface for analytics — naming follows CanonicalScreenName.COLLECTION_CREATE
-    // even though the rename mode reuses the same composable (the analytics distinction lives in
-    // CollectionRename / CollectionCreate events, not in the screen name).
-    val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(activeRequest) {
-        com.github.barriosnahuel.vossosunboton.commons.android.analytics
-            .AnalyticsTrackerProvider
-            .get(context.applicationContext)
-            .logScreen(
-                com.github.barriosnahuel.vossosunboton.commons.android.analytics
-                    .CanonicalScreenName.COLLECTION_CREATE,
-            )
-    }
+    // Named COLLECTION_CREATE in rename mode too: the distinction lives in the CollectionRename /
+    // CollectionCreate events, not in the screen name.
+    ReportScreen(ScreenView(CanonicalScreenName.COLLECTION_CREATE), visitKey = activeRequest)
 
     ModalBottomSheet(
         onDismissRequest = { viewModel.dismissCollectionSheet() },

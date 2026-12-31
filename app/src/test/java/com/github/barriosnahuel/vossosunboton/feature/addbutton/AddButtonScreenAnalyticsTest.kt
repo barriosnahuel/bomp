@@ -28,7 +28,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.AbstractRobolectricTest
 import com.github.barriosnahuel.vossosunboton.R
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.AnalyticsTrackerProvider
-import com.github.barriosnahuel.vossosunboton.commons.android.analytics.CanonicalScreenName
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.FakeAnalyticsTracker
 import com.github.barriosnahuel.vossosunboton.feature.recorder.RecorderDraft
 import com.github.barriosnahuel.vossosunboton.feature.recorder.RecorderDraftStore
@@ -95,21 +94,6 @@ internal class AddButtonScreenAnalyticsTest : AbstractRobolectricTest() {
         val selection = node.config[SemanticsProperties.TextSelectionRange]
         assertThat(selection.start).isEqualTo(EXISTING_NAME.length)
         assertThat(selection.end).isEqualTo(EXISTING_NAME.length)
-    }
-
-    @Test
-    fun `Create mode emits screen_view add_sound on first composition`() {
-        setCreateScreen()
-
-        val screen = fake.assertScreenView(CanonicalScreenName.ADD_SOUND)
-        assertThat(screen.extras["source"]).isEqualTo(AddSoundSource.SHARE)
-    }
-
-    @Test
-    fun `Edit mode emits screen_view edit_sound on first composition`() {
-        setEditScreen()
-
-        fake.assertScreenView(CanonicalScreenName.EDIT_SOUND)
     }
 
     @Test

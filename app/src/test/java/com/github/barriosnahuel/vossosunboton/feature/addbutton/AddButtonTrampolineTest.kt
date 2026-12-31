@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -26,6 +27,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
@@ -47,7 +49,7 @@ import org.robolectric.annotation.Config
  */
 @Config(sdk = [Build.VERSION_CODES.VANILLA_ICE_CREAM])
 internal class AddButtonTrampolineTest : AbstractRobolectricTest() {
-    // screen_view fires from AddButtonScreen's composition (not the Activity), so screen asserts must
+    // screen_view fires from the composition (see ReportScreen), so screen asserts must
     // flush the pending frame first: waitForIdle after every launch/newIntent.
     @get:Rule
     val composeTestRule = createEmptyComposeRule()
@@ -115,6 +117,67 @@ internal class AddButtonTrampolineTest : AbstractRobolectricTest() {
     }
 
     @Test
+    fun `coming back from another app counts the naming screen again`() {
+        val _ = launch(shareIntent(SAMPLE_URI))
+
+        leaveAndComeBack()
+
+        assertThat(addSoundViews()).isEqualTo(2)
+    }
+
+    @Test
+    fun `something that only pauses the naming screen does not count it again`() {
+        val _ = launch(shareIntent(SAMPLE_URI))
+
+        val _ = controller!!.pause()
+        shadowOf(Looper.getMainLooper()).idle()
+        val _ = controller!!.resume()
+        composeTestRule.waitForIdle()
+
+        assertThat(addSoundViews()).isEqualTo(1)
+    }
+
+    @Test
+    fun `rotating does not count the naming screen again`() {
+        val _ = launch(shareIntent(SAMPLE_URI))
+
+        rotate()
+
+        assertThat(addSoundViews()).isEqualTo(1)
+    }
+
+    @Test
+    fun `rotating after a second share does not count it again, and a third share still counts`() {
+        val _ = launch(shareIntent(SAMPLE_URI))
+        val _ = controller!!.newIntent(shareIntent(OTHER_URI))
+        composeTestRule.waitForIdle()
+        assertThat(addSoundViews()).isEqualTo(2)
+
+        rotate()
+        assertThat(addSoundViews()).isEqualTo(2)
+
+        val _ = controller!!.newIntent(shareIntent(OTHER_URI))
+        composeTestRule.waitForIdle()
+        assertThat(addSoundViews()).isEqualTo(3)
+    }
+
+    @Test
+    fun `a share arriving while the naming screen is in the background counts once`() {
+        // Android delivers the new intent after the start and before the resume: the user never sees the
+        // audio it replaces.
+        val _ = launch(shareIntent(SAMPLE_URI))
+
+        val _ = controller!!.pause().stop()
+        shadowOf(Looper.getMainLooper()).idle()
+        val _ = controller!!.restart().start()
+        val _ = controller!!.newIntent(shareIntent(OTHER_URI))
+        val _ = controller!!.resume()
+        composeTestRule.waitForIdle()
+
+        assertThat(addSoundViews()).isEqualTo(2)
+    }
+
+    @Test
     fun `a share with no audio finishes the trampoline`() {
         // The trampoline's only input is the shared stream. Without it there is nothing to name, so it
         // toasts and gets out of the way rather than showing an empty naming form.
@@ -155,6 +218,20 @@ internal class AddButtonTrampolineTest : AbstractRobolectricTest() {
                 .get()
         composeTestRule.waitForIdle()
         return activity
+    }
+
+    private fun addSoundViews(): Int = fake.screens.count { it.name == CanonicalScreenName.ADD_SOUND }
+
+    private fun leaveAndComeBack() {
+        val _ = controller!!.pause().stop()
+        shadowOf(Looper.getMainLooper()).idle()
+        val _ = controller!!.restart().start().resume()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun rotate() {
+        val _ = controller!!.recreate()
+        composeTestRule.waitForIdle()
     }
 
     private fun shareIntent(uri: Uri): Intent =

@@ -31,7 +31,7 @@ internal class MainApplication : CustomBuildTypeApplication() {
         Timber.d("Starting %s application", BuildConfig.BUILD_TYPE)
 
         // Warm up the analytics tracker on a background coroutine so the first UI call site
-        // (`LandingScreen`'s `LaunchedEffect { tracker.logScreen(...) }`) doesn't block on the
+        // (`LandingScreen`'s `ReportScreen`) doesn't block on the
         // DataStore cache prime that happens inside each store's constructor.
         applicationScope.launch {
             AnalyticsTrackerProvider.get(this@MainApplication)

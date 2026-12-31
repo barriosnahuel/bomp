@@ -18,13 +18,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.AbstractRobolectricTest
 import com.github.barriosnahuel.vossosunboton.R
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.AnalyticsTrackerProvider
-import com.github.barriosnahuel.vossosunboton.commons.android.analytics.CanonicalScreenName
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.FakeAnalyticsTracker
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerControllerFactory
 import com.github.barriosnahuel.vossosunboton.model.Sound
-import com.github.barriosnahuel.vossosunboton.ui.home.SoundsViewModel
-import com.github.barriosnahuel.vossosunboton.ui.home.buildLoadedSoundsViewModel
-import com.github.barriosnahuel.vossosunboton.ui.home.cancelAndJoinAll
 import com.github.barriosnahuel.vossosunboton.ui.theme.AppTheme
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -32,7 +28,6 @@ import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import junit.framework.TestCase.assertTrue
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -46,7 +41,6 @@ internal class ImmersiveListenScreenTest : AbstractRobolectricTest() {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val fakeTracker = FakeAnalyticsTracker()
-    private val createdViewModels = mutableListOf<SoundsViewModel>()
 
     @Before
     fun setUp() {
@@ -68,8 +62,6 @@ internal class ImmersiveListenScreenTest : AbstractRobolectricTest() {
 
     @After
     fun tearDown() {
-        createdViewModels.cancelAndJoinAll()
-        createdViewModels.clear()
         AnalyticsTrackerProvider.setForTest(null)
         unmockkAll()
     }
@@ -189,18 +181,5 @@ internal class ImmersiveListenScreenTest : AbstractRobolectricTest() {
     fun `renders without a date when dateLabel is null`() {
         launchScreen(dateLabel = null)
         composeTestRule.onNodeWithText("La risa de la abuela").assertIsDisplayed()
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `host emits the vault_listen screen view on entry`() {
-        val viewModel = buildLoadedSoundsViewModel(createdViewModels)
-
-        composeTestRule.setContent {
-            AppTheme { ImmersiveListenHost(viewModel = viewModel, soundId = "any-id", onBack = {}) }
-        }
-        composeTestRule.waitForIdle()
-
-        fakeTracker.assertScreenView(CanonicalScreenName.VAULT_LISTEN)
     }
 }

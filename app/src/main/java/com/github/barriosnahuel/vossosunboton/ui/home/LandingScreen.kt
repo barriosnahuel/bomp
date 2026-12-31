@@ -93,6 +93,8 @@ import com.github.barriosnahuel.vossosunboton.feature.welcome.isWelcomeSticker
 import com.github.barriosnahuel.vossosunboton.model.Sound
 import com.github.barriosnahuel.vossosunboton.playstore.PlayStoreReferrer
 import com.github.barriosnahuel.vossosunboton.ui.AppIcons
+import com.github.barriosnahuel.vossosunboton.ui.ReportScreen
+import com.github.barriosnahuel.vossosunboton.ui.ScreenView
 import com.github.barriosnahuel.vossosunboton.ui.about.AboutScreen
 import com.github.barriosnahuel.vossosunboton.ui.home.navigation.AboutRoute
 import com.github.barriosnahuel.vossosunboton.ui.home.navigation.BottomSheetSceneStrategy
@@ -249,16 +251,14 @@ fun LandingScreen(viewModel: SoundsViewModel) {
         }
     }
 
-    // screen_view derives from the visible destination, with the search overlay winning while open.
-    // Routes with no canonical name (Hub sheet, immersive listen) map to null = "keep the previous
-    // screen", and distinctUntilChanged keeps open/close round-trips over them from re-emitting —
-    // the same semantics the pre-Nav3 boolean model had.
-    LaunchedEffect(Unit) {
-        snapshotFlow { screenNameFor(navState, isSearchVisible) }
-            .filterNotNull()
-            .distinctUntilChanged()
-            .collect { AnalyticsTrackerProvider.get(context.applicationContext).logScreen(it) }
-    }
+    // Every screen of the graph is reported from here, creation destinations included: the back stack says
+    // which one the user sees, the Activity's lifecycle says when (§ ReportScreen).
+    val collectionSheet by viewModel.activeCollectionSheet.collectAsState()
+    val assignSheetAudioId by viewModel.activeAssignAudioId.collectAsState()
+    ReportScreen(
+        screen = visibleScreen(navState, isSearchVisible),
+        covered = navState.visibleRoute is ImportHubRoute || collectionSheet != null || assignSheetAudioId != null,
+    )
 
     SnackbarEffects(viewModel = viewModel, snackbarHostState = snackbarHostState)
 
@@ -519,33 +519,35 @@ fun LandingScreen(viewModel: SoundsViewModel) {
 }
 
 /**
- * Maps the visible destination (+ the search overlay) to its canonical `screen_view` literal.
- * Routes with no screen of their own (Hub sheet, immersive listen) are transparent: the name
- * resolves to the entry beneath them in the stack, so opening/closing them never re-emits and a
- * tab change underneath them still surfaces — the pre-Nav3 semantics.
- *
- * The creation destinations (recorder, naming) are absent here on purpose, not by omission: they log
- * their own `screen_view` from composition, because `add_sound` carries a `source` bundle this mapper
- * has no way to reconstruct. Leaving them unnamed keeps the two paths from double-emitting.
+ * The screen the user sees, search overlay first. The Hub is a sheet with no name of its own, so it resolves
+ * to the destination under it, which is reported as covered.
  */
-private fun screenNameFor(
+private fun visibleScreen(
     navState: com.github.barriosnahuel.vossosunboton.ui.home.navigation.LandingNavigationState,
     isSearchVisible: Boolean,
-): String? =
+): ScreenView =
     when {
-        isSearchVisible -> CanonicalScreenName.SEARCH_SOUND
-        else -> navState.activeStack.lastOrNull { canonicalNameFor(it) != null }?.let { canonicalNameFor(it) }
+        isSearchVisible -> ScreenView(CanonicalScreenName.SEARCH_SOUND)
+        else -> navState.activeStack.asReversed().firstNotNullOfOrNull(::screenFor) ?: ScreenView(CanonicalScreenName.MY_SOUNDS)
     }
 
-private fun canonicalNameFor(route: NavKey): String? =
+private fun screenFor(route: NavKey): ScreenView? =
     when (route) {
-        HomeRoute -> CanonicalScreenName.MY_SOUNDS
-        VaultRoute -> CanonicalScreenName.VAULT
-        ExploreRoute -> CanonicalScreenName.EXPLORE_SOUNDS
-        AboutRoute -> CanonicalScreenName.ABOUT
-        is ManageCollectionsRoute -> CanonicalScreenName.MANAGE_COLLECTIONS
-        OnboardingRoute -> CanonicalScreenName.ONBOARDING
-        BringFromAppsRoute -> CanonicalScreenName.BRING_GUIDE
+        HomeRoute -> ScreenView(CanonicalScreenName.MY_SOUNDS)
+        VaultRoute -> ScreenView(CanonicalScreenName.VAULT)
+        ExploreRoute -> ScreenView(CanonicalScreenName.EXPLORE_SOUNDS)
+        AboutRoute -> ScreenView(CanonicalScreenName.ABOUT)
+        is ManageCollectionsRoute -> ScreenView(CanonicalScreenName.MANAGE_COLLECTIONS)
+        OnboardingRoute -> ScreenView(CanonicalScreenName.ONBOARDING)
+        BringFromAppsRoute -> ScreenView(CanonicalScreenName.BRING_GUIDE)
+        is RecorderRoute -> ScreenView(CanonicalScreenName.RECORD_SOUND)
+        is ImmersiveListenRoute -> ScreenView(CanonicalScreenName.VAULT_LISTEN)
+        is NameSoundRoute ->
+            if (route.editSoundId != null) {
+                ScreenView(CanonicalScreenName.EDIT_SOUND)
+            } else {
+                ScreenView(CanonicalScreenName.ADD_SOUND, source = route.source)
+            }
         else -> null
     }
 

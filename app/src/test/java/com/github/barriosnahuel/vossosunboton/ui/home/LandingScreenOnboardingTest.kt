@@ -223,8 +223,10 @@ internal class LandingScreenOnboardingTest : AbstractRobolectricTest() {
         composeTestRule.waitForIdle()
 
         // The Hub opened so the user can add a first Bomp, AND the tab returned to My Bomps so that Bomp
-        // lands where the user is looking — not into the unseen My Bomps list behind Vault.
+        // lands where the user is looking — not into the unseen My Bomps list behind Vault. The tab counts
+        // once the Hub over it closes.
         composeTestRule.onNodeWithText(HUB_TITLE).assertIsDisplayed()
+        composeTestRule.dismissSheetWithBack()
         assertThat(fake.screens.last().name).isEqualTo(CanonicalScreenName.MY_SOUNDS)
     }
 

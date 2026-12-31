@@ -6,6 +6,7 @@
 package com.github.barriosnahuel.vossosunboton.ui.home
 
 import android.content.Context
+import androidx.activity.ComponentDialog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.R
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * Tab navigation for tests, through the bottom bar the user actually taps. The graph owns the active
@@ -47,3 +49,14 @@ internal fun tabLabel(tab: AppTab): String {
         },
     )
 }
+
+/** Back on an open bottom sheet: the sheet is a dialog window, so it owns the back press, not the Activity. */
+internal fun ComposeTestRule.dismissSheetWithBack() {
+    val sheet = ShadowDialog.getLatestDialog() as ComponentDialog
+    runOnUiThread { sheet.onBackPressedDispatcher.onBackPressed() }
+    // The window goes away only once the sheet left the composition; its hide animation outlives waitForIdle.
+    waitUntil(SHEET_DISMISS_TIMEOUT_MS) { !sheet.isShowing }
+    waitForIdle()
+}
+
+private const val SHEET_DISMISS_TIMEOUT_MS = 5_000L
