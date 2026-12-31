@@ -966,7 +966,8 @@ on refactor — every screen is reported by hand, through `ReportScreen`
 Call `ReportScreen` from what decides which screen shows — `LandingScreen` for
 the whole graph, `AddButtonActivity` for the share sheet — not from the screen
 itself: inside a `NavDisplay` entry it would also count the screen that a
-cancelled back gesture only previews. `vault_unlock` is the exception: it marks
+cancelled back gesture only previews. A screen with a bottom sheet of its own tells its
+host through `ReportSheet`, so the screen is not counted under it. `vault_unlock` is the exception: it marks
 an unlock attempt, not a visit, so `requestUnlock` logs it directly. On Android 9
 and 10 a PIN can open as its own system screen; if the app stops behind it, `vault` counts again on return.
 

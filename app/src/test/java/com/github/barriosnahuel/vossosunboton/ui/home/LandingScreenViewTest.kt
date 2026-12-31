@@ -17,6 +17,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
@@ -33,12 +34,14 @@ import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerController
 import com.github.barriosnahuel.vossosunboton.feature.playback.PlayerControllerFactory
 import com.github.barriosnahuel.vossosunboton.feature.vault.security.VaultSessionState
 import com.github.barriosnahuel.vossosunboton.model.CollectionAccess
+import com.github.barriosnahuel.vossosunboton.model.data.local.defaultaudios.PackagedAudios
 import com.github.barriosnahuel.vossosunboton.model.data.manager.CollectionsRepository
 import com.github.barriosnahuel.vossosunboton.model.data.manager.SoundsRepository
 import com.github.barriosnahuel.vossosunboton.testSound
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -299,8 +302,42 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
         assertThat(counted).containsExactly(CanonicalScreenName.MY_SOUNDS)
     }
 
-    private fun openLanding() {
-        landing = Robolectric.buildActivity(LandingActivity::class.java).setup()
+    @Test
+    fun `opening the app from a link counts only the tab it opens`() {
+        // Bundled audios exist only in signed builds, and without them the link falls back to My Bomps.
+        mockkStatic(PackagedAudios::class)
+        every { PackagedAudios.get(any()) } returns listOf(testSound("Bundled"))
+        val link = Intent(context, LandingActivity::class.java).setData(Uri.parse("push-me://open/explore"))
+
+        openLanding(link)
+
+        assertThat(screens()).containsExactly(CanonicalScreenName.EXPLORE_SOUNDS)
+    }
+
+    @Test
+    fun `going from the Hub to the recorder does not count the tab in between`() {
+        openLanding()
+        tapDescription(R.string.app_hub_fab_description)
+        leaveAndComeBack()
+        composeTestRule.waitForIdle()
+
+        assertThat(screensDuring { tapText(R.string.app_hub_record) }).containsExactly(CanonicalScreenName.RECORD_SOUND)
+    }
+
+    @Test
+    fun `coming back with the license sheet open does not count About until the sheet closes`() {
+        openLanding()
+        tapDescription(R.string.app_overflow_menu)
+        tapText(R.string.app_about)
+        composeTestRule.onNodeWithText(context.getString(R.string.app_about_license)).performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        assertThat(screensDuring { leaveAndComeBack() }).isEmpty()
+        assertThat(screensDuring { composeTestRule.dismissSheetWithBack() }).containsExactly(CanonicalScreenName.ABOUT)
+    }
+
+    private fun openLanding(intent: Intent? = null) {
+        landing = Robolectric.buildActivity(LandingActivity::class.java, intent).setup()
         composeTestRule.waitUntil(INITIAL_LOAD_TIMEOUT_MS) {
             viewModel.isInitialLoadComplete.value && viewModel.library.value.any { it.name == SOUND_NAME }
         }

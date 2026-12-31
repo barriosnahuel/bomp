@@ -11,14 +11,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.Looper
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.github.barriosnahuel.vossosunboton.AbstractRobolectricTest
+import com.github.barriosnahuel.vossosunboton.R
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.AnalyticsTrackerProvider
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.CanonicalScreenName
 import com.github.barriosnahuel.vossosunboton.commons.android.analytics.FakeAnalyticsTracker
 import com.github.barriosnahuel.vossosunboton.model.Sound
 import com.github.barriosnahuel.vossosunboton.model.SoundSource
+import com.github.barriosnahuel.vossosunboton.ui.home.dismissSheetWithBack
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -174,6 +179,22 @@ internal class AddButtonTrampolineTest : AbstractRobolectricTest() {
         val _ = controller!!.resume()
         composeTestRule.waitForIdle()
 
+        assertThat(addSoundViews()).isEqualTo(2)
+    }
+
+    @Test
+    fun `coming back with the new collection sheet open does not count naming until the sheet closes`() {
+        val _ = launch(shareIntent(SAMPLE_URI))
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.app_addbutton_collections_new_chip))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        leaveAndComeBack()
+        assertThat(addSoundViews()).isEqualTo(1)
+
+        composeTestRule.dismissSheetWithBack()
         assertThat(addSoundViews()).isEqualTo(2)
     }
 

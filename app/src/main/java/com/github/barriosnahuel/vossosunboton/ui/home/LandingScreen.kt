@@ -253,11 +253,19 @@ fun LandingScreen(viewModel: SoundsViewModel) {
 
     // Every screen of the graph is reported from here, creation destinations included: the back stack says
     // which one the user sees, the Activity's lifecycle says when (§ ReportScreen).
-    val collectionSheet by viewModel.activeCollectionSheet.collectAsState()
-    val assignSheetAudioId by viewModel.activeAssignAudioId.collectAsState()
+    val collectionSheet by viewModel.activeCollectionSheet.collectAsStateWithLifecycle()
+    val assignSheetAudioId by viewModel.activeAssignAudioId.collectAsStateWithLifecycle()
+    // A sheet that the visible destination opened by itself (About's license, naming's new collection).
+    var isDestinationSheetOpen by remember { mutableStateOf(false) }
+    // The Hub closes before the recorder opens, with a draft lookup in between: the tab is only passing by.
+    var isLeavingHub by remember { mutableStateOf(false) }
+    val visibleScreen = visibleScreen(navState, isSearchVisible)
     ReportScreen(
-        screen = visibleScreen(navState, isSearchVisible),
-        covered = navState.visibleRoute is ImportHubRoute || collectionSheet != null || assignSheetAudioId != null,
+        screen = visibleScreen,
+        covered =
+            navState.visibleRoute is ImportHubRoute || isLeavingHub || isDestinationSheetOpen ||
+                collectionSheet != null || assignSheetAudioId != null,
+        isCurrent = { visibleScreen(navState, isSearchVisible) == visibleScreen },
     )
 
     SnackbarEffects(viewModel = viewModel, snackbarHostState = snackbarHostState)
@@ -340,7 +348,10 @@ fun LandingScreen(viewModel: SoundsViewModel) {
                     entry<VaultRoute>(metadata = instantTabTransitions()) { tabContent(AppTab.VAULT) }
                     entry<ExploreRoute>(metadata = instantTabTransitions()) { tabContent(AppTab.EXPLORE_SOUNDS) }
                     entry<AboutRoute> {
-                        AboutScreen(onBack = { navigator.close(AboutRoute) })
+                        AboutScreen(
+                            onBack = { navigator.close(AboutRoute) },
+                            onSheetChange = { isDestinationSheetOpen = it },
+                        )
                     }
                     entry<ManageCollectionsRoute> { key ->
                         com.github.barriosnahuel.vossosunboton.feature.collections.ManageCollectionsScreen(
@@ -426,6 +437,7 @@ fun LandingScreen(viewModel: SoundsViewModel) {
                             context = context,
                             onDone = { navigator.closeCreationFlow() },
                             onBack = { navigator.close(key) },
+                            onSheetChange = { isDestinationSheetOpen = it },
                         )
                     }
                     entry<ImportHubRoute>(metadata = BottomSheetSceneStrategy.bottomSheet()) {
@@ -435,6 +447,7 @@ fun LandingScreen(viewModel: SoundsViewModel) {
                             onRecord = {
                                 if (navigator.isVisible(ImportHubRoute)) {
                                     tracker.log(AnalyticsEvent.ImportHubRecordSelected)
+                                    isLeavingHub = true
                                     navigator.close(ImportHubRoute)
                                     // A fresh take with a draft pending would overwrite or drop it; ask first.
                                     coroutineScope.launch {
@@ -443,6 +456,7 @@ fun LandingScreen(viewModel: SoundsViewModel) {
                                         } else if (navState.visibleRoute !is RecorderRoute) {
                                             navigator.navigate(RecorderRoute())
                                         }
+                                        isLeavingHub = false
                                     }
                                 }
                             },

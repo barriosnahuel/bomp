@@ -13,6 +13,10 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import com.github.barriosnahuel.vossosunboton.R
@@ -72,7 +76,12 @@ class AddButtonActivity : FragmentActivity() {
         }
         setContent {
             AppTheme {
-                ReportScreen(ScreenView(CanonicalScreenName.ADD_SOUND, source = AddSoundSource.SHARE), visitKey = visit)
+                var isSheetOpen by remember { mutableStateOf(false) }
+                ReportScreen(
+                    screen = ScreenView(CanonicalScreenName.ADD_SOUND, source = AddSoundSource.SHARE),
+                    visitKey = visit,
+                    covered = isSheetOpen,
+                )
                 AddButtonScreen(
                     context = this,
                     mode = AddButtonMode.Create(uri),
@@ -81,6 +90,7 @@ class AddButtonActivity : FragmentActivity() {
                     // the user to the app they shared from, leaving Bomp where it was.
                     onSaved = { finish() },
                     onNavigateUp = { finish() },
+                    onSheetChange = { isSheetOpen = it },
                 )
             }
         }

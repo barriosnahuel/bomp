@@ -32,12 +32,15 @@ import com.github.barriosnahuel.vossosunboton.commons.android.analytics.Analytic
  *
  * [visitKey] tells two visits to an equal [screen] apart. While [covered] (a bottom sheet on top) a new visit
  * is not counted; it counts when the sheet closes. A visit already counted is not counted again.
+ * [isCurrent] is asked right before logging: an effect that ran earlier in the same frame (a link opening
+ * another tab) may already have replaced [screen], and the next composition reports the new one.
  */
 @Composable
 internal fun ReportScreen(
     screen: ScreenView,
     visitKey: Any = screen,
     covered: Boolean = false,
+    isCurrent: () -> Boolean = { true },
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -55,10 +58,26 @@ internal fun ReportScreen(
     // An effect keyed on the resume, not the resume callback itself: a picker result or a new intent changes
     // the screen right before the resume, and only the next composition knows which one the user gets to see.
     LaunchedEffect(visitKey, covered, resumes) {
-        if (!covered && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && counted.add(visitKey)) {
+        val seen = !covered && isCurrent() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        if (seen && counted.add(visitKey)) {
             val extras = screen.source?.let { Bundle().apply { putString("source", it) } }
             AnalyticsTrackerProvider.get(context.applicationContext).logScreen(screen.name, extras)
         }
+    }
+}
+
+/**
+ * Tells the host of a screen that one of the screen's own sheets [isOpen], so that the host can report it as
+ * covered. Takes it back when the screen leaves with the sheet still open.
+ */
+@Composable
+internal fun ReportSheet(
+    isOpen: Boolean,
+    onSheetChange: (Boolean) -> Unit,
+) {
+    DisposableEffect(isOpen) {
+        onSheetChange(isOpen)
+        onDispose { onSheetChange(false) }
     }
 }
 

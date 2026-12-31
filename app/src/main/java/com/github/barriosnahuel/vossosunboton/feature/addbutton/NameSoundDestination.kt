@@ -34,6 +34,7 @@ internal fun NameSoundDestination(
     context: Context,
     onDone: () -> Unit,
     onBack: () -> Unit,
+    onSheetChange: (Boolean) -> Unit,
 ) {
     val library by viewModel.library.collectAsStateWithLifecycle()
     val initialLoadComplete by viewModel.isInitialLoadComplete.collectAsStateWithLifecycle()
@@ -72,6 +73,7 @@ internal fun NameSoundDestination(
         source = key.source,
         onSaved = { onDone() },
         onNavigateUp = onBack,
+        onSheetChange = onSheetChange,
     )
 }
 

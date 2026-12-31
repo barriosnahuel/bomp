@@ -87,6 +87,7 @@ import com.github.barriosnahuel.vossosunboton.model.CollectionAccess
 import com.github.barriosnahuel.vossosunboton.model.SoundSource
 import com.github.barriosnahuel.vossosunboton.model.data.manager.CollectionsRepository
 import com.github.barriosnahuel.vossosunboton.model.data.manager.SoundsRepository
+import com.github.barriosnahuel.vossosunboton.ui.ReportSheet
 import com.github.barriosnahuel.vossosunboton.ui.haptics.performRejectHaptic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -103,6 +104,7 @@ fun AddButtonScreen(
     source: String = AddSoundSource.SHARE,
     onSaved: (String) -> Unit,
     onNavigateUp: () -> Unit,
+    onSheetChange: (Boolean) -> Unit = {},
 ) {
     var name by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         // Pre-populate the cursor at the end in Edit mode so the user can append/correct without
@@ -435,6 +437,7 @@ fun AddButtonScreen(
     }
 
     val scope = pendingNewCollectionScope
+    ReportSheet(isOpen = scope != null, onSheetChange = onSheetChange)
     if (scope != null) {
         InlineCollectionCreateSheet(
             scope = scope,
