@@ -144,6 +144,18 @@ internal class LandingScreenViewTest : AbstractRobolectricTest() {
     }
 
     @Test
+    fun `leaving the app renews its intent, or Firebase drops the view of the same screen on return`() {
+        // The fake tracker cannot show the drop: it happens inside Firebase, which compares Intent instances.
+        openLanding()
+        val before = landing.get().intent
+
+        leaveAndComeBack()
+
+        assertThat(landing.get().intent).isNotSameInstanceAs(before)
+        assertThat(landing.get().intent.filterEquals(before)).isTrue()
+    }
+
+    @Test
     fun `something that only pauses the app does not count the tab again`() {
         openLanding()
 

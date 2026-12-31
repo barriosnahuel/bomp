@@ -964,6 +964,12 @@ on refactor — every screen is reported by hand, through `ReportScreen`
 | Passing by a tab on the way from the Hub to the recorder, the pending-take question included | No |
 | A new share over an open `AddButtonActivity` | Yes, even with the same audio |
 
+Firebase itself drops a `screen_view` equal to the last one when the Activity
+resumes with the same `Intent` instance ("Ignoring call to log screen view event
+with duplicate parameters" in logcat). `ReportScreen` renews the `Intent` on stop
+to avoid it. Tests can't see that drop: after a `firebase-analytics` bump, leave the
+app, return through Recents and check in logcat that the view is logged.
+
 Call `ReportScreen` from what decides which screen shows — `LandingScreen` for
 the whole graph, `AddButtonActivity` for the share sheet — not from the screen
 itself: inside a `NavDisplay` entry it would also count the screen that a

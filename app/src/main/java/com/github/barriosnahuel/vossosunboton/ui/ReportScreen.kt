@@ -5,6 +5,7 @@
  */
 package com.github.barriosnahuel.vossosunboton.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -50,7 +51,12 @@ internal fun ReportScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (activity?.isChangingConfigurations != true) counted -= visitKey
+        if (activity?.isChangingConfigurations != true) {
+            counted -= visitKey
+            // Firebase drops a screen_view equal to the last one when the same Activity resumes with the same
+            // Intent instance, which is every return except a tap on the app icon. A copy makes it a new visit.
+            activity?.intent?.let { activity.intent = Intent(it) }
+        }
     }
     DisposableEffect(visitKey) {
         onDispose { if (activity?.isChangingConfigurations != true) counted -= visitKey }
