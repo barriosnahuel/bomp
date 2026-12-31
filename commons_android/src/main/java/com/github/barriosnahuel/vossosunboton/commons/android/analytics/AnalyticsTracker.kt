@@ -30,8 +30,9 @@ interface AnalyticsTracker {
     )
 
     /**
-     * Emit Firebase's recommended `screen_view` event with a canonical [screenName]. Auto-tracking is disabled at the
-     * manifest level, so every screen must call this manually. Re-emits on every visit (no first-variant).
+     * Emit Firebase's recommended `screen_view` event with a canonical [screenName] (no first-variant). Auto-tracking
+     * is disabled at the manifest level. Screens don't call this: `ReportScreen` in `:app` does, once per visit, and
+     * a second call would count the visit twice. The only direct caller is `vault_unlock`, an attempt and not a visit.
      */
     fun logScreen(
         screenName: String,

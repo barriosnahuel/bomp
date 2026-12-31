@@ -969,6 +969,9 @@ resumes with the same `Intent` instance ("Ignoring call to log screen view event
 with duplicate parameters" in logcat). `ReportScreen` renews the `Intent` on stop
 to avoid it. Tests can't see that drop: after a `firebase-analytics` bump, leave the
 app, return through Recents and check in logcat that the view is logged.
+Known gap: a mere pause does not renew it. Opening the collection sheet, closing it,
+opening and closing the system share menu and opening the sheet again logs
+`collection_create` once, not twice.
 
 Call `ReportScreen` from what decides which screen shows — `LandingScreen` for
 the whole graph, `AddButtonActivity` for the share sheet — not from the screen
